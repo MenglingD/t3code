@@ -2,7 +2,7 @@ import { Toolbar } from "@base-ui/react/toolbar";
 import { type ProviderInstanceId } from "@t3tools/contracts";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { msg, T, useMessages } from "gt-react";
-import { PlusIcon, StarIcon } from "lucide-react";
+import { PlusIcon, StarIcon, WorkflowIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
@@ -140,6 +140,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
 });
 
 export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
+  workflows?: { active: boolean; open: () => void } | undefined;
   selectedInstanceId: ProviderInstanceId | "favorites";
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   onFocusSearch: () => void;
@@ -164,9 +165,11 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
     if (!content) {
       return;
     }
-    const selectedItem = Array.from(
-      content.querySelectorAll<HTMLElement>("[data-model-picker-provider]"),
-    ).find((item) => item.dataset.modelPickerProvider === props.selectedInstanceId);
+    const selectedItem = props.workflows?.active
+      ? content.querySelector<HTMLElement>("[data-model-picker-workflows]")
+      : Array.from(content.querySelectorAll<HTMLElement>("[data-model-picker-provider]")).find(
+          (item) => item.dataset.modelPickerProvider === props.selectedInstanceId,
+        );
     if (!selectedItem) {
       setSelectedIndicatorTop(null);
       return;
@@ -176,6 +179,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
     // Adding, removing or reordering providers moves the selected item, so the indicator re-measures.
     props.instanceEntries,
     props.selectedInstanceId,
+    props.workflows?.active,
     showFavorites,
   ]);
 
@@ -214,7 +218,9 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
                         onClick={() => props.onSelectInstance("favorites")}
                         type="button"
                         aria-label={m(msg("Favorites"))}
-                        aria-pressed={props.selectedInstanceId === "favorites"}
+                        aria-pressed={
+                          !props.workflows?.active && props.selectedInstanceId === "favorites"
+                        }
                       >
                         <StarIcon className="size-5 fill-current shrink-0" aria-hidden />
                       </Toolbar.Button>
@@ -239,7 +245,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               entry={entry}
               instanceEntries={props.instanceEntries}
               badgeText={props.badgeTextByInstanceId.get(entry.instanceId)}
-              selected={props.selectedInstanceId === entry.instanceId}
+              selected={!props.workflows?.active && props.selectedInstanceId === entry.instanceId}
               hovered={hoveredInstanceId === entry.instanceId}
               disabledInstanceIds={props.disabledInstanceIds}
               selectableUnavailableInstanceIds={props.selectableUnavailableInstanceIds}
@@ -249,6 +255,32 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               setHoveredInstanceId={setHoveredInstanceId}
             />
           ))}
+          {props.workflows && (
+            <div className="relative w-full" data-model-picker-workflows="true">
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Toolbar.Button
+                      type="button"
+                      className={cn(RAIL_BUTTON_CLASS_NAME, "aria-pressed:bg-foreground/10")}
+                      aria-label={m(msg("Workflows"))}
+                      aria-pressed={props.workflows.active}
+                      onClick={props.workflows.open}
+                    >
+                      <WorkflowIcon className="size-5 shrink-0" aria-hidden />
+                    </Toolbar.Button>
+                  }
+                />
+                <TooltipPopup
+                  side={PICKER_TOOLTIP_SIDE}
+                  sideOffset={PICKER_TOOLTIP_SIDE_OFFSET}
+                  align="center"
+                >
+                  <T>Workflows</T>
+                </TooltipPopup>
+              </Tooltip>
+            </div>
+          )}
         </div>
       </div>
       {props.onAddProvider ? (

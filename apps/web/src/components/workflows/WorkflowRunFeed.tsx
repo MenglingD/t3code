@@ -93,6 +93,7 @@ import {
 } from "@t3tools/client-runtime/workflows";
 import type { WorkflowPaneTab } from "./workflowPane.logic";
 import { WorkflowReferenceChip } from "./WorkflowReferences";
+import { ReviewChange } from "./ReviewChange";
 import { useWorkflowThreadOpen } from "./useWorkflowThreadOpen";
 
 /** An agent's thread, as a step names it: the linked environment it is in, or null for this one. */
@@ -608,6 +609,20 @@ export function WorkflowRunFeed({
             </div>
           )}
         </header>
+        {run.workflow === "dual-review" && run.version === 5 && (
+          <ReviewChange
+            key={run.runId}
+            environmentId={environmentId}
+            run={run}
+            asking={node.questions.length > 0}
+            route={
+              steps?.findLast((s) => s.name.endsWith("-route") && s.status === "completed")?.result
+            }
+            ready={
+              steps?.some((s) => s.name === "open-changes" && s.status === "completed") === true
+            }
+          />
+        )}
 
         {withoutSteps ? (
           <>

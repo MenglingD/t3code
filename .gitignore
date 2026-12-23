@@ -16,6 +16,8 @@ build/
 release/
 release-mock/
 .t3
+# Personal binding to a local desktop workflow webhook.
+dual-review.local.json
 .idea/
 apps/web/.playwright
 apps/web/playwright-report

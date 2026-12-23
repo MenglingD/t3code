@@ -32,6 +32,7 @@ export type SettingsPath =
   | "/settings/threads"
   | "/settings/browser"
   | "/settings/devices"
+  | "/settings/workflow-roles"
   | "/settings/scheduled-tasks"
   | "/settings/source-control"
   | "/settings/worktrees"
@@ -114,6 +115,7 @@ export const SETTINGS_SECTION_LABELS: Readonly<Record<SettingsPath, string>> = {
   "/settings/threads": msg("Threads"),
   "/settings/browser": msg("Browser"),
   "/settings/devices": msg("Devices"),
+  "/settings/workflow-roles": msg("Workflow roles"),
   "/settings/scheduled-tasks": msg("Scheduled tasks"),
   "/settings/tools": msg("Tools"),
   "/settings/source-control": msg("Source control & issues"),
@@ -165,6 +167,7 @@ const ALL_SETTINGS_NAV_GROUPS: ReadonlyArray<SettingsNavGroup> = [
       "/settings/browser",
       "/settings/devices",
       "/settings/scheduled-tasks",
+      ...(isElectron ? ["/settings/workflow-roles" as const] : []),
     ],
   },
   {
@@ -647,6 +650,13 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/labs",
     scope: "environment-defaults",
     searchTerms: [msg("beta share guest invite link teammate watch t3 connect tunnel")],
+  },
+  {
+    id: "workflow-roles",
+    title: msg("Workflow roles"),
+    to: "/settings/workflow-roles",
+    desktopOnly: true,
+    searchTerms: [msg("dual review workflow roles planning model reviewer worker effort")],
   },
   {
     id: "workflows-beta",
@@ -1763,6 +1773,7 @@ const SETTINGS_CATEGORY_SCOPES: Readonly<Record<SettingsPath, SettingsSearchScop
   "/settings/access": "connections",
   "/settings/secrets": null,
   "/settings/scheduled-tasks": null,
+  "/settings/workflow-roles": null,
   "/settings/tools": null,
   "/settings/maintenance": null,
   "/settings/labs": null,

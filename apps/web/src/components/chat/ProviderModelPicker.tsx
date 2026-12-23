@@ -18,6 +18,8 @@ import {
   useState,
 } from "react";
 import { Badge } from "../ui/badge";
+import { WorkflowIcon } from "lucide-react";
+import { WorkflowList, WorkflowSummary, type ReviewPicker } from "./DualReviewControls";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
@@ -140,10 +142,18 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    */
   effortColumn?: ReactNode;
   footer?: ReactNode;
+  reviewPicker?: ReviewPicker | null;
 }) {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
   const isMenuOpen = props.open ?? uncontrolledIsMenuOpen;
+  const [workflowTabChoice, setShowWorkflows] = useState<boolean | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const workflows = props.reviewPicker;
+  const showWorkflows = workflowTabChoice ?? !!workflows?.selected;
+  const inWorkflows = workflows && showWorkflows;
+  if (!isMenuOpen && workflowTabChoice !== null) setShowWorkflows(null);
+  if (!isMenuOpen && previewId !== null) setPreviewId(null);
   const registry = useContext(RegistryContext);
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
@@ -319,6 +329,25 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const picker = (
     <ModelPickerContent
       searchInputRef={searchInputRef}
+      workflowTab={
+        workflows
+          ? {
+              active: showWorkflows,
+              change: (active) => {
+                setShowWorkflows(active);
+                if (active) setPreviewId(workflows.selected ?? null);
+              },
+              list: (
+                <WorkflowList
+                  picker={workflows}
+                  preview={previewId}
+                  onPreview={setPreviewId}
+                  onClose={() => setIsMenuOpen(false)}
+                />
+              ),
+            }
+          : undefined
+      }
       environmentId={props.environmentId}
       workspaceCwd={props.workspaceCwd ?? null}
       activeInstanceId={activeInstanceId}
@@ -418,7 +447,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         <span
           className={cn("flex min-w-0 flex-1 items-center", size === "xs" ? "gap-1" : "gap-1.5")}
         >
-          {selectedEntries && props.triggerLabel === undefined ? (
+          {workflows?.selected ? (
+            <WorkflowIcon className="size-4 shrink-0" aria-hidden />
+          ) : selectedEntries && props.triggerLabel === undefined ? (
             <span
               data-chat-provider-model-picker-icon
               className="flex shrink-0 items-center -space-x-1"
@@ -494,7 +525,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             unlock?.();
           };
         }}
-        initialFocus={isCoarsePointer ? popupRef : searchInputRef}
+        initialFocus={isCoarsePointer || inWorkflows ? popupRef : searchInputRef}
         align={props.popupAlign ?? "start"}
         // Docked, the popup opens above the composer and slides over it when that space is short,
         // so a short window gets its full height (Floating UI sizes to the viewport) instead of a sliver.
@@ -520,13 +551,27 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                       return;
                     event.preventDefault();
                     event.stopPropagation();
-                    searchInputRef.current?.focus();
+                    if (inWorkflows) {
+                      popupRef.current
+                        ?.querySelector<HTMLElement>("[data-workflow-choice]:not(:disabled)")
+                        ?.focus();
+                    } else searchInputRef.current?.focus();
                   }}
                 >
-                  {props.effortColumn}
+                  {inWorkflows ? (
+                    <WorkflowSummary
+                      picker={workflows}
+                      preview={previewId}
+                      entries={props.instanceEntries}
+                      options={props.modelOptionsByInstance}
+                      onClose={() => setIsMenuOpen(false)}
+                    />
+                  ) : (
+                    props.effortColumn
+                  )}
                 </div>
               </div>
-              {props.footer}
+              {inWorkflows ? null : props.footer}
             </div>
           </DockedPickerContext>
         ) : (

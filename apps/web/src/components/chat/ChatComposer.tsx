@@ -1,3 +1,17 @@
+import {
+  duplicateReviewModels,
+  useReviewProfiles,
+  reviewAssignments,
+  reviewTask,
+} from "./dualReviewRoles";
+import { DualReviewControls } from "./DualReviewControls";
+import {
+  isReviewDesktop,
+  launchReview,
+  newReviewDraft,
+  setReviewDraft,
+  useReviewDrafts,
+} from "./dualReviewDesktop";
 import { copySnapshot } from "./copySnapshot";
 import { composerRequiresModifier } from "@t3tools/client-runtime/composer-shortcut-context";
 import { voiceMessageDuration } from "@t3tools/shared/speech";
@@ -58,6 +72,7 @@ import type {
 import {
   EnvironmentRequestInvalidError,
   AuthOrchestrationOperateScope,
+  AuthTerminalOperateScope,
   AuthProvidersManageScope,
   clampManagedRuntimeMode,
   ProviderDriverKind,
@@ -557,6 +572,7 @@ export interface ChatComposerProps {
   activeThreadModelSelection: ModelSelection | null | undefined;
   reportedModelSelection?: ModelSelection | null;
   activeProjectId: ProjectId | null;
+  dualReviewProject?: string | null;
   projectName?: string | undefined;
 
   compactThreadUnavailable: boolean;
@@ -827,6 +843,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
+  const reviewCatalog = useReviewProfiles();
+  const review = useReviewDrafts((drafts) => drafts.get(composerDraftTargetKey));
+  const activePreset = reviewCatalog.profiles.find((item) => item.id === review?.preset);
+  const reviewProfile = (activePreset ?? reviewCatalog.current).profile;
+  const canStartReview = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
   const {
     heldRequestIds,
     onDraftChange: onTypingGuardDraftChange,
@@ -1615,6 +1636,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   } = useRestingComposerControlsLayout(null, true);
   const hasMessageToSend = composerSendState.hasSendableContent || messageHasPreparingImages;
   const showResumeAction =
+    !review &&
     canResume &&
     !composerDraftHasUserContent(composerDraft) &&
     !messageHasPreparingImages &&
@@ -2448,9 +2470,80 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     [...composerImages, ...composerFiles].map((attachment) => attachment.id),
   );
   // The pending Submit button follows the answer's own blockers, matching submitComposer.
+  const reviewProject = props.dualReviewProject;
+  const reviewBlock =
+    !isReviewDesktop() ||
+    environmentId !== primaryEnvironmentId ||
+    !canOperateThread ||
+    !canStartReview ||
+    !reviewProject ||
+    reviewProject === "/" ||
+    (review && review.project !== reviewProject)
+      ? gt`Enable Workflows and select an existing local project on its current branch.`
+      : isEditingQueuedMessage ||
+          phase === "running" ||
+          phase === "connecting" ||
+          pendingApprovals.length > 0 ||
+          incomingPendingUserInputs.length > 0 ||
+          voiceInputActive ||
+          isPreparingWorktree
+        ? gt`Finish the current turn, recording or pending action first.`
+        : null;
+  const reviewModelProblem =
+    review && !activePreset
+      ? gt`This preset was removed. Choose another workflow.`
+      : review && duplicateReviewModels(reviewProfile)
+        ? gt`Choose different models for A and B in each pair.`
+        : review &&
+            Object.entries(reviewAssignments(reviewProfile)).some(([name, { selection }]) => {
+              if (name === "designer" && reviewProfile.ui === "auto") return false;
+              const entry = providerInstanceEntries.find(
+                (item) => item.instanceId === selection.instanceId,
+              );
+              return (
+                !entry?.enabled ||
+                !entry.isAvailable ||
+                !modelOptionsByInstance
+                  .get(selection.instanceId)
+                  ?.some((item) => item.slug === selection.model && !item.isUnavailable)
+              );
+            })
+          ? gt`A workflow model is unavailable. Check Workflow roles.`
+          : null;
+  const goalIssue = (value: string) => {
+    const task = reviewTask(value);
+    if (!task)
+      return gt`Enter /goal followed by an objective. Manage existing goals in the worker thread.`;
+    if (!task.nativeGoal) return null;
+    const worker = providerInstanceEntries.find(
+      (entry) => entry.instanceId === reviewProfile.roles.worker.selection.instanceId,
+    );
+    if (
+      worker?.driverKind === "codex" ||
+      worker?.driverKind === "claudeAgent" ||
+      ((worker?.driverKind === "antigravity" || worker?.driverKind === "opencode") &&
+        worker.snapshot.slashCommands?.some((command) => command.name === "goal"))
+    )
+      return null;
+    return gt`Choose a worker that supports /goal or remove the command.`;
+  };
+  const reviewReason =
+    reviewBlock ??
+    reviewModelProblem ??
+    (review ? goalIssue(prompt) : null) ??
+    (review &&
+    (composerDraftHasNonPromptContent(composerDraft) ||
+      messageHasPreparingImages ||
+      keys.length > 0 ||
+      multipleModelSelections !== null)
+      ? gt`Dual review accepts plain text only. Remove attachments, references and keys first.`
+      : null);
   const primaryActionSendDisabledReason =
-    (activePendingProgress ? attachmentBlockReason : sendDisabledReason) ??
-    (speechInput.preparing ? gt`Preparing voice input` : null);
+    (activePendingProgress
+      ? attachmentBlockReason
+      : review
+        ? (reviewReason ?? sendDisabledReason)
+        : sendDisabledReason) ?? (speechInput.preparing ? gt`Preparing voice input` : null);
   const primaryActionEnvironmentUnavailable =
     environmentUnavailable !== null ||
     (!activePendingProgress && (noProviderAvailable || projectSelectionRequired));
@@ -2858,6 +2951,69 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return hasMessageToSend;
   };
 
+  const startDualReview = async () => {
+    const owner = composerDraftTargetKey;
+    const draft = useReviewDrafts.getState().get(owner);
+    if (!draft || draft.busy || draft !== review) return;
+    const value = promptRef.current;
+    const goal = value.trim();
+    const problem =
+      reviewReason ??
+      goalIssue(value) ??
+      (submissionBlocked ||
+      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||
+      !readEnvironmentScope(environmentId, AuthTerminalOperateScope) ||
+      isSendBusy ||
+      composerSendHeld ||
+      environmentUnavailable ||
+      !goal
+        ? gt`The task cannot be sent yet. Check the project, connection and task text.`
+        : goal.length > 16000
+          ? gt`Limit the task to 16,000 characters.`
+          : composerDraftHasNonPromptContent(getComposerDraft(composerDraftTarget)) ||
+              countPreparingComposerImages(attachmentTargetKey) > 0 ||
+              hasPendingKeys(attachmentTargetKey) ||
+              detectPastedSecrets(goal) ||
+              pastedSecretReferenceFiles(goal).length
+            ? gt`Dual review accepts plain text only. Remove attachments, references and keys first.`
+            : null);
+    if (problem) {
+      toastManager.add({ type: "error", title: problem });
+      return;
+    }
+    if (notifyIfDraftWorkPending(attachmentTargetKey, m)) return;
+    const pending = { ...draft, busy: true };
+    setReviewDraft(owner, pending);
+    const run = await launchReview(draft, value, reviewProfile).catch(() => null);
+    if (useReviewDrafts.getState().get(owner) !== pending) return;
+    if (!run) {
+      setReviewDraft(owner, draft);
+      toastManager.add({
+        type: "error",
+        title: gt`Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.`,
+      });
+      return;
+    }
+    const current = composerMountedRef.current && composerDraftTargetKeyRef.current === owner;
+    const unchanged = readComposerDraftPrompt(composerDraftTarget) === value;
+    if (unchanged) {
+      setComposerDraftPrompt(composerDraftTarget, "");
+      setReviewDraft(owner, null);
+    } else {
+      setReviewDraft(owner, { ...draft, key: randomUUID() });
+    }
+    if (!current || !unchanged || promptRef.current !== value) {
+      toastManager.add({
+        type: "success",
+        title: gt`Dual review started. Open Workflows to follow it.`,
+      });
+      return;
+    }
+    promptRef.current = "";
+    onTypingGuardSend();
+    void navigate({ to: "/workflows", search: { env: environmentId, run } });
+  };
+
   const submitComposerRef = useRef<
     (
       dispatchMode?: ComposerDispatchMode,
@@ -2875,6 +3031,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       readonly ctrlEnter?: boolean;
     },
   ) => {
+    if (review && !activePendingProgress) {
+      event?.preventDefault();
+      void startDualReview();
+      return false;
+    }
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
       const queuedOwnerKey = attachmentTargetKey;
@@ -3340,6 +3501,35 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerControlsBar
         environmentId={environmentId}
         workspaceCwd={gitCwd}
+        reviewPicker={
+          isReviewDesktop() && !backgroundThread && !activePendingProgress
+            ? {
+                selected: review?.preset ?? null,
+                label: activePreset?.name ?? gt`Workflows`,
+                profiles: reviewCatalog.profiles,
+                selectSettings: reviewCatalog.select,
+                reason: reviewBlock,
+                onChange: (selected) => {
+                  if (review?.busy) return;
+                  if (selected) {
+                    if (!reviewProject || reviewBlock) return;
+                    cancelHeldSend();
+                    setMultipleModelSelections(null);
+                    setReviewDraft(
+                      composerDraftTargetKey,
+                      review
+                        ? { ...review, preset: selected, key: randomUUID() }
+                        : newReviewDraft(reviewProject, selected),
+                    );
+                    setIsComposerModelPickerOpen(false);
+                    scheduleComposerFocus();
+                  } else {
+                    setReviewDraft(composerDraftTargetKey, null);
+                  }
+                },
+              }
+            : null
+        }
         routeKind={typeof composerDraftTarget === "string" ? "draft" : routeKind}
         routeThreadRef={routeThreadRef}
         draftId={typeof composerDraftTarget === "string" ? composerDraftTarget : draftId}
@@ -3366,7 +3556,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         onOpenProviderSetup={onOpenProviderSetup}
         onAddProvider={canAddProvider ? openAddProvider : undefined}
         providerCatalogPending={providerCatalogPending}
-        isSendBusy={isSendBusy}
+        isSendBusy={isSendBusy || review?.busy === true}
         multipleModelsEnabled={routeKind === "draft" && supportsMultipleModels}
         multipleModelSelections={multipleModelSelections}
         onMultipleModelSelectionsChange={handleMultipleModelSelectionsChangeStable}
@@ -5105,6 +5295,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 />
               </DeferredComposerCommandMenuLayer>
 
+              {review && !activePendingProgress && (
+                <DualReviewControls
+                  draft={review}
+                  isGoal={reviewTask(prompt)?.nativeGoal === true}
+                  label={activePreset?.name ?? gt`Workflows`}
+                  onSettings={() => reviewCatalog.select(review.preset)}
+                  reason={reviewReason}
+                  onChange={(options) =>
+                    setReviewDraft(composerDraftTargetKey, { ...review, ...options })
+                  }
+                  onClose={() => {
+                    setReviewDraft(composerDraftTargetKey, null);
+                    scheduleComposerFocus();
+                  }}
+                />
+              )}
               <div className="contents" inert={speechInput.freezesEditor || undefined}>
                 {!isComposerCollapsedMobile && queuedTiles && queuedTiles.length > 0 && (
                   <ComposerQueuedAttachmentRow
@@ -5185,7 +5391,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                             ? gt`Choose a project above to start a thread`
                             : showProviderUnavailable
                               ? gt`Enable a provider in Settings to send a message`
-                              : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
+                              : review
+                                ? gt`Describe the task and any specific checks…`
+                                : (offeredPromptSuggestion ?? m(DEFAULT_COMPOSER_PLACEHOLDER))
                     }
                     placeholderSuffix={
                       offeredPromptSuggestion !== null ? (
@@ -5328,7 +5536,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     alternateShortcutLabel={alternateSendShortcutLabel}
                     stopShortcutLabel={stopShortcutLabel}
                     voiceInputActive={voiceInputActive}
-                    isSendBusy={isSendBusy}
+                    isSendBusy={isSendBusy || review?.busy === true}
                     isSendHeld={composerSendHeld}
                     sendDisabledReason={primaryActionSendDisabledReason}
                     isEnvironmentUnavailable={primaryActionEnvironmentUnavailable}

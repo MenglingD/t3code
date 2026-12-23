@@ -4568,6 +4568,20 @@ export default function ChatView(props: ChatViewProps) {
                                 }
                                 activeThreadModelSelection={composerThreadModelSelection}
                                 activeProjectId={activeProject?.id ?? null}
+                                dualReviewProject={
+                                  !embedded &&
+                                  !poppedOut &&
+                                  !activeProjectIsScratch &&
+                                  serverConfig?.settings.workflowsEnabled === true &&
+                                  sendEnvMode === "local" &&
+                                  !activeWorktreePath &&
+                                  !localCheckoutBranchMismatch &&
+                                  (!activeThreadBranch ||
+                                    !gitStatusQuery.data?.refName ||
+                                    activeThreadBranch === gitStatusQuery.data.refName)
+                                    ? (activeProject?.workspaceRoot ?? null)
+                                    : null
+                                }
                                 projectName={activeProject?.title}
                                 compactThreadUnavailable={compactThreadUnavailable}
                                 compactDisabled={compactDisabled}
