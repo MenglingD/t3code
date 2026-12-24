@@ -92,7 +92,7 @@ export function WorkflowList({
         ))}
         <p className="px-2.5 py-2 text-xs leading-relaxed text-muted-foreground">
           {picker.reason ??
-            gt`Simple questions go to the worker. New tasks get plan and result reviews. Minor updates stay with the worker.`}
+            gt`The lead answers questions, assigns simple tasks to the worker, and requests one review from A and B for complex work.`}
         </p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border/70 px-3 py-2.5 text-xs text-muted-foreground">
@@ -134,14 +134,14 @@ export function WorkflowSummary({
   const gt = useGT();
   const active = previewPreset(picker, preview);
   if (!active) return null;
-  const { roles, separateReviews, verify, ui } = active.profile;
+  const { roles, verify, ui } = active.profile;
   const rows: [RoleName, string][] = [
-    ["plannerA", separateReviews ? gt`Planner A` : gt`Planner and reviewer A`],
-    ["plannerB", separateReviews ? gt`Planner B` : gt`Planner and reviewer B`],
-    ["coordinator", gt`Coordinator`],
+    ["coordinator", gt`Lead reviewer`],
+    ["plannerA", gt`Reviewer A`],
+    ["plannerB", gt`Reviewer B`],
     ["worker", gt`Worker`],
+    ["documentWriter", gt`Document writer`],
   ];
-  if (separateReviews) rows.push(["reviewerA", gt`Reviewer A`], ["reviewerB", gt`Reviewer B`]);
   if (verify) rows.push(["qa", gt`Independent verifier`]);
   if (ui !== "never")
     rows.push(["designer", ui === "auto" ? gt`UI designer · Auto` : gt`UI designer`]);
@@ -244,7 +244,7 @@ export function DualReviewControls({
         </Button>
       </div>
       {draft.busy ? (
-        <span role="status">{gt`Starting dual review…`}</span>
+        <span role="status">{gt`Starting workflow…`}</span>
       ) : (
         reason && (
           <span role="alert" className="text-warning-foreground">

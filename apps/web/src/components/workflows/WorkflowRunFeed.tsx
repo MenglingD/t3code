@@ -94,6 +94,8 @@ import {
 import type { WorkflowPaneTab } from "./workflowPane.logic";
 import { WorkflowReferenceChip } from "./WorkflowReferences";
 import { ReviewChange } from "./ReviewChange";
+import { reviewDecisions } from "./reviewProgress";
+import { CurrentReviewReply, ReviewAgentHeading, ReviewWorkspace } from "./ReviewWorkspace";
 import { useWorkflowThreadOpen } from "./useWorkflowThreadOpen";
 
 /** An agent's thread, as a step names it: the linked environment it is in, or null for this one. */
@@ -397,10 +399,12 @@ export function WorkflowRunFeed({
     }
     return stepCard(beat);
   };
+  const review = run.workflow === "dual-review" && run.version >= 10;
   const stepCard = (beat: WorkflowBeat) => (
     <WorkflowBeatCard
       environmentId={environmentId}
       beat={beat}
+      review={review}
       child={node.children.find((child) => child.run.runId === beat.childRun?.runId) ?? null}
       nowMs={nowMs}
       open={
@@ -415,6 +419,12 @@ export function WorkflowRunFeed({
   );
   // A list sends a large result cut short; the run itself has all of it.
   const resultLines = workflowResultLines(detail.data?.run.result ?? run.result);
+  const reviewSummary = review ? resultLines.find((line) => line.label === "summary")?.value : null;
+  const directAnswer =
+    review &&
+    resultLines.some((line) => line.label === "result" && line.value === "answered") &&
+    !!reviewSummary &&
+    reviewDecisions(steps ?? [], true).at(-1)?.answer === reviewSummary;
   const pausedApart = run.status === "paused" && pausedAt === null;
   const keys = new Set([
     ...(feed ?? []).flatMap((row) => (row.kind === "quick" ? [`quick:${row.steps[0]?.name}`] : [])),
@@ -518,7 +528,13 @@ export function WorkflowRunFeed({
 
   return (
     <AnswerDrafts.Provider value={answerDrafts}>
-      <article aria-label={run.title} className="flex w-full min-w-0 flex-col px-5 pt-5 pb-10">
+      <article
+        aria-label={run.title}
+        className={cn(
+          "flex w-full min-w-0 flex-col px-5 pt-5 pb-10",
+          review && "mx-auto max-w-[78rem] @max-md/feed:px-3",
+        )}
+      >
         <header className="space-y-1">
           {context}
           <Button
@@ -609,15 +625,12 @@ export function WorkflowRunFeed({
             </div>
           )}
         </header>
-        {run.workflow === "dual-review" && run.version === 5 && (
+        {run.workflow === "dual-review" && run.version >= 5 && run.version < 10 && (
           <ReviewChange
             key={run.runId}
             environmentId={environmentId}
             run={run}
             asking={node.questions.length > 0}
-            route={
-              steps?.findLast((s) => s.name.endsWith("-route") && s.status === "completed")?.result
-            }
             ready={
               steps?.some((s) => s.name === "open-changes" && s.status === "completed") === true
             }
@@ -657,7 +670,48 @@ export function WorkflowRunFeed({
             )}
           </div>
         ))}
-        {withoutSteps ? null : (
+        {withoutSteps ? null : review ? (
+          <ReviewWorkspace
+            key={run.runId}
+            onSelectRun={onSelect}
+            run={detail.data?.run ?? run}
+            steps={steps ?? []}
+            beats={beats}
+            asking={node.questions.length > 0}
+            environmentId={environmentId}
+            onOpenThread={onOpenThread}
+            card={beatCard}
+          >
+            {pausedApart
+              ? pause(null, run.pauses, run.detail)
+              : pausedAt && pausedAt.kind !== "agent"
+                ? beatCard(pausedAt)
+                : null}
+            {ended && !directAnswer && (
+              <FeedCard tone={run.status === "completed" ? "done" : "plain"}>
+                <CardHead
+                  mark={null}
+                  name={endWord}
+                  sub={<RelativeLabel value={run.endedAt ?? run.updatedAt} />}
+                />
+                {run.status !== "completed" && run.detail ? (
+                  <p className="mt-3 text-sm break-words whitespace-pre-wrap">{run.detail}</p>
+                ) : null}
+                {reviewSummary ? (
+                  <div className="mt-2 max-h-[48vh] overflow-y-auto scrollbar-gutter-both rounded-lg border border-border bg-card px-4 py-3">
+                    <ChatMarkdown
+                      text={reviewSummary}
+                      cwd={undefined}
+                      className="mx-auto max-w-[54rem] text-sm"
+                    />
+                  </div>
+                ) : (
+                  <ResultLines lines={resultLines} />
+                )}
+              </FeedCard>
+            )}
+          </ReviewWorkspace>
+        ) : (
           <div className="mt-4 flex flex-col gap-4 @2xl/feed:flex-row @2xl/feed:items-start">
             <WorkflowTimeline
               environmentId={environmentId}
@@ -1591,6 +1645,7 @@ function WorkflowQuickStepsCard({ row }: { readonly row: WorkflowQuickSteps }) {
 function WorkflowBeatCard({
   environmentId,
   beat,
+  review,
   child,
   nowMs,
   open,
@@ -1599,6 +1654,7 @@ function WorkflowBeatCard({
 }: {
   readonly environmentId: EnvironmentId;
   readonly beat: WorkflowBeat;
+  readonly review: boolean;
   readonly child: WorkflowRunNode | null;
   readonly nowMs: number;
   readonly open: boolean;
@@ -1617,6 +1673,7 @@ function WorkflowBeatCard({
         <WorkflowAgentCard
           environmentId={environmentId}
           beat={beat}
+          review={review}
           open={open}
           onOpenThread={onOpenThread}
         />
@@ -1785,11 +1842,13 @@ function WorkflowBeatCard({
 function WorkflowAgentCard({
   environmentId,
   beat,
+  review,
   open,
   onOpenThread,
 }: {
   readonly environmentId: EnvironmentId;
   readonly beat: WorkflowBeat;
+  readonly review: boolean;
   readonly open: boolean;
   readonly onOpenThread: (thread: WorkflowThreadTarget) => void;
 }) {
@@ -1832,55 +1891,60 @@ function WorkflowAgentCard({
           : gt`working`;
   const sub = [
     modelSlug === null ? null : formatModelSlugName(modelSlug),
-    liveWord,
+    review ? null : liveWord,
     length,
     beat.attempts > 1 ? nthTry(beat.attempts, m) : null,
     elsewhere ? gt`on ${{ environment: threadOpen.label ?? threadEnvironmentId }}` : null,
   ]
     .filter((part) => part !== null)
     .join(" · ");
+  const action =
+    beat.thread === null ? null : threadOpen.open === "unavailable" ? (
+      <span className="text-xs text-muted-foreground">
+        <T>
+          Thread on <Var>{threadEnvironmentId}</Var>
+        </T>
+      </span>
+    ) : (
+      <Button
+        size="compact"
+        variant={open ? "secondary" : "ghost-muted"}
+        aria-pressed={open}
+        onClick={() => beat.thread !== null && onOpenThread(beat.thread)}
+      >
+        {under
+          ? gt`Watch live`
+          : gt({ context: "button that opens an agent's thread" })`Transcript`}
+        <ArrowUpRightIcon />
+      </Button>
+    );
   return (
     <FeedCard label={beat.name}>
-      <CardHead
-        mark={
-          provider === undefined ? (
-            <BotIcon
-              aria-hidden
-              className={cn("size-4", under ? "text-info-foreground" : "text-muted-foreground")}
-            />
-          ) : (
-            <ProviderInstanceIcon
-              driverKind={provider.driver}
-              displayName={provider.displayName ?? provider.instanceId}
-              accentColor={provider.accentColor}
-              size="compact"
-            />
-          )
-        }
-        name={beat.name}
-        sub={sub}
-        action={
-          beat.thread === null ? null : threadOpen.open === "unavailable" ? (
-            <span className="text-xs text-muted-foreground">
-              <T>
-                Thread on <Var>{threadEnvironmentId}</Var>
-              </T>
-            </span>
-          ) : (
-            <Button
-              size="compact"
-              variant={open ? "secondary" : "ghost-muted"}
-              aria-pressed={open}
-              onClick={() => beat.thread !== null && onOpenThread(beat.thread)}
-            >
-              {under
-                ? gt`Watch live`
-                : gt({ context: "button that opens an agent's thread" })`Transcript`}
-              <ArrowUpRightIcon />
-            </Button>
-          )
-        }
-      />
+      {review ? (
+        <ReviewAgentHeading beat={beat} metadata={sub} action={action} liveWord={liveWord} />
+      ) : (
+        <CardHead
+          mark={
+            provider === undefined ? (
+              <BotIcon
+                aria-hidden
+                className={cn("size-4", under ? "text-info-foreground" : "text-muted-foreground")}
+              />
+            ) : (
+              <ProviderInstanceIcon
+                driverKind={provider.driver}
+                displayName={provider.displayName ?? provider.instanceId}
+                accentColor={provider.accentColor}
+                size="compact"
+              />
+            )
+          }
+          name={beat.name}
+          sub={sub}
+          action={action}
+        />
+      )}
+      {review && under && <CurrentReviewReply beat={beat} environmentId={environmentId} />}
       {beat.status === "failed" && beat.detail ? (
         <p className="mt-3 flex gap-1.5 text-sm text-destructive">
           <CircleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
@@ -1889,7 +1953,11 @@ function WorkflowAgentCard({
       ) : null}
       {summary.said === null ? null : (
         // Set off from the head, so headings in the reply read as the agent's, not the page's.
-        <div className="mt-3 border-t border-border/60 pt-3">
+        <div
+          className={
+            review ? "border-t border-border/70 pt-2" : "mt-3 border-t border-border/60 pt-3"
+          }
+        >
           <ChatMarkdown
             text={start !== null && !all ? start : summary.said}
             cwd={undefined}

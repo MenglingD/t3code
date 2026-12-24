@@ -7838,7 +7838,15 @@
       "plural",
       {
         "other": [
-          ["term", "select", { "cr": "변경 요청", "mr": "병합 요청", "other": "풀 리퀘스트" }],
+          [
+            "term",
+            "select",
+            {
+              "cr": "변경 요청",
+              "mr": "병합 요청",
+              "other": "풀 리퀘스트"
+            }
+          ],
           " ",
           ["count"],
           "개"
@@ -9236,9 +9244,10 @@
   "99c183d2407cd36d": "시작하려면 프로젝트를 추가하세요",
   "90f531e74be9f1ea": [["project"], "에서 무엇을 만들까요?"],
   "e89f7d6b263386e0": "무엇을 만들어 볼까요?",
-  "35aa8552841e51fb": "Simple questions go to the worker. New tasks get plan and result reviews. Minor updates stay with the worker.",
+  "cd223dc8e97f3b56": "주 심사자가 질문에 답하고 간단한 작업은 실행자에게 맡깁니다. 복잡한 작업은 A와 B가 한 번씩 검토합니다.",
   "cf3c6c81a9927b16": "Manage presets",
   "c3c908dbd23cc9b6": "Workflow definitions",
+  "8b9a9706b5709d87": "수석 검토자",
   "b1f5a54f045175e3": "Workflow roles",
   "726308ccc5686f20": [
     "Independent task in ",
@@ -9246,9 +9255,8 @@
     ". No chat history is included. The worker can edit files."
   ],
   "17f1262c9f806a81": "Return to normal chat",
+  "720662a69ffd8303": "워크플로 시작 중…",
   "df162faef48f2f69": "Approve plan first",
-  "f00b33acde8498e0": ["Round limit ", ["limit"]],
-  "903fa03957411e41": "Starting dual review…",
   "2c283e575bd29741": "미디어",
   "b03fcaabf3fbb5a4": "스크린샷 표시",
   "f25f86888fdd2484": "접근성 JSON 표시",
@@ -12914,9 +12922,15 @@
   "3e42814d5a07cf27": "연결",
   "2fa87a620c5db1e0": "풀 리퀘스트 연결",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " 님이 ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     "(으)로 병합하려고 합니다"
   ],
   "0c29d9cc83d6b7a4": "관리자 액세스를 저장할 수 없습니다",
@@ -14465,7 +14479,14 @@
   "90084d8fffa782d8": "내가 연결함",
   "d7ed527e069220cf": "이 스레드에서 생성됨",
   "8f6d43742110dd63": "에이전트가 연결함",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "연결됨"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "연결됨"
+  ],
   "3b86a20ad2f01d95": "스택에서 발견됨",
   "edd5611a96a67013": "무시됨",
   "3d6039f3e56f6448": "호스트 상태 대기 중",
@@ -14497,8 +14518,24 @@
   "4b45e056cfaefaf6": "스레드에서 제외",
   "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
   "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], "개 연결됨"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], "개 열림"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 연결됨"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 열림"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
   "15a560968264b0ed": "열기",
   "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
@@ -15145,7 +15182,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -20031,30 +20076,23 @@
   ],
   "625f25278bc683ba": "선택한 환경(사용할 수 없음)",
   "e69e34d4f44d4136": "기본 제공",
-  "315a1dd748b5af60": "Routes questions, tasks and updates, merges proposals and summarizes reviews.",
-  "22e18a62399d020f": "Coordinator",
-  "0fd2b1fd6bde050e": "Planner A",
-  "9bc3fe2dda9d9ca1": "Planner and reviewer A",
+  "f1bad0303cf3815b": "요청을 분류하고 두 의견을 종합해 계획을 결정한 뒤 결과를 확인합니다.",
   "c447b91a9f3940da": "Proposes a plan and checks requirements and scope.",
-  "8d255c0e3f52dfb7": "Planner B",
-  "ccf29e6f6c7cc1ce": "Planner and reviewer B",
   "efa60026efae6719": "Challenges assumptions and checks edge cases and regressions.",
+  "1ee675c480c059c3": "선택한 계획을 한 번 실행하고 근거를 보고합니다. 파일을 수정할 수 있습니다.",
+  "b75ef1f0199eb0c4": "사용자가 요청할 때만 Feishu 문서의 초안을 작성하거나 문서를 만들고 수정합니다.",
   "b725d5af5e6ac805": "Worker",
-  "b1a5c13a1195c0af": "Implements the agreed plan and fixes rejected work. Can edit files.",
+  "d3fc53f772852284": "문서 작성자",
   "69073d5cddd46da0": "Independent verifier",
   "f283fddd842a1296": "UI designer · Auto",
-  "c78fc247500bc91b": "Run extra checks in a new thread before A and B review the result.",
   "d51834909af2979e": "Verification model",
   "0bb2093d2afb538a": "Checks the result in a separate thread and collects evidence.",
-  "ce5143cb85394931": "Separate review models",
-  "35d5ecab060293c5": "Select a different pair for final review. By default the planning models return in new threads.",
   "ecc3b365efce4530": "Reviewer A",
-  "c6607a5a0d70e898": "Grades the evidence and checks B’s findings.",
   "b295c1e4d2bc2459": "Reviewer B",
-  "fe3d56dd1ce7e22d": "Reviews independently and checks A’s findings. Both must pass.",
   "0c01f940169b0c7c": "Connect to the local desktop server to configure roles.",
   "3888631bce622cd3": "Model unavailable. Choose another model.",
   "353ab1a9f55402d1": ["Reasoning effort for ", ["title"]],
+  "fad2dd3acb9597e8": [["title"], " 권한"],
   "5f8fb8391b189809": "Edit additional instructions",
   "2ca1cb7328cd0a09": "Add role instructions",
   "747547e310231570": ["Instructions for ", ["title"]],
@@ -20062,7 +20100,7 @@
   "c53b3666d8c810a8": "Remove keys before saving instructions.",
   "05aaa70aab3baa67": "Workflow presets",
   "0c403438e48d7bc2": "Changes save on this device and apply to new tasks sent from the composer. Running tasks keep their roles.",
-  "84f2a95147d85a8b": "Each role uses its own provider’s CLI and enabled MCP tools. Only the worker is instructed to edit files.",
+  "51cae3317e30621d": "모든 역할의 기본값은 전체 액세스입니다. 사전 승인이 필요한 역할은 권한을 제한하세요.",
   "9e7f4cc910d85957": "Enable Workflows in Labs",
   "c52939372515a565": "Reset roles",
   "288fad92b98fce91": "Workflow preset",
@@ -20070,11 +20108,7 @@
   "f57f53a4cd075b4f": "Remove preset",
   "243922508cd718a0": "New preset name",
   "29ed25b833425267": "Save a copy",
-  "f08e51c1b0084734": "Run settings",
-  "b4fecc74452f3d5f": "Maximum rounds",
-  "8b4a9c5c272e4ab3": "One signed assignment counts as one round. Read-only questions and minor adjustments do not use another round.",
   "7adc53036760a4fa": "Core roles",
-  "ac64768792eb1b51": "A and B review the plan and the result in separate threads. Both must pass.",
   "2f56e54543a91418": "Optional roles",
   "8503b233393be865": "UI designer",
   "6afeccfb7568d85e": "Automatic adds a design pass when both planners identify layout or interaction work.",
@@ -20082,6 +20116,7 @@
   "377da7887be75a56": "Advanced role settings",
   "e9d6907d6ab8b9ea": "Designer model",
   "14b0effe4d6c251d": "Proposes layout, interaction states and visual checks before the plan is merged.",
+  "3746195f4d320116": "수석 검토자가 결과를 확인하기 전에 독립적으로 검증합니다.",
   "cddc988a3dec56bf": "기준 브랜치가 추적하는 원격 브랜치의 최신 커밋을 사용하며, 이름이 달라도 마찬가지입니다. 그렇지 않으면 origin의 같은 이름 브랜치를 사용합니다. 해당 원격 브랜치가 없으면 로컬 브랜치를 사용합니다.",
   "16c4d5f3c37666d0": "새 워크트리를 원격에서 시작 기본값으로 재설정",
   "d013fecdabd3c75f": "기본적으로 새 워크트리를 원격에서 시작",
@@ -21355,18 +21390,47 @@
   "034099202926ab1d": "30일",
   "c641e18bae73f231": "90일",
   "9fce723adcf02071": "Use up to 6,000 characters and remove keys and secret references.",
-  "66e3133cfe4e6f9b": "Update received. The coordinator will route it after the current step.",
+  "136cee089efe3d8a": "이전 결과에 비밀 정보가 있을 수 있습니다. 이전 맥락 없이 새 채팅을 시작하세요.",
+  "499f25d8d9ee76e3": "다음 단계에서 변경 사항을 처리합니다.",
   "1703bf17b22d9915": "This task is no longer accepting changes. Your text is still here.",
   "fda094ad4c0a3841": "Update unconfirmed. Retry the same text to avoid a duplicate.",
-  "5aecd0ffb5d2819e": "Read-only question · Worker",
-  "492b0ee5dae9958f": "Full review · Plan, work and verify",
-  "e47c299b46d22235": "Minor adjustment · Same worker, then result review",
+  "3dad7a380176f007": "통합 대화",
+  "00374d9fac55c457": "주 심사자가 판단 중",
+  "5f2167ba6f61227c": "이전 메시지",
+  "92871b4cf7241578": "결정 기록 없음",
+  "eb9ba4217dc8890d": "문서 작성자 · Feishu 문서 생성 또는 업데이트",
+  "14ca873a60ce7eee": "문서 작성자 · 업로드 없이 초안만 작성",
+  "e94eeaaf789dcb9a": "이전 실행",
+  "182b54eb790783bb": "단일 모델 채팅",
+  "cad6fa8c403e96fc": "메시지 분류",
+  "c2b159549348f2eb": "주 심사자 결정",
+  "7f07691946a7f982": "간단한 조정 · 기존 실행자",
+  "9bac6872eefe14d7": "결과 확인",
+  "ae34c40c4287c539": "위아래로 보기",
+  "77b3ecd64834902a": "나란히 보기",
+  "c7319fe00776d6f0": "검토자 A만 보기",
+  "5424e6080b7ea23a": "검토자 B만 보기",
+  "fb5e5ebe2f328082": "워크플로 단계",
+  "74afd78eb658f6e1": "단계를 선택하면 별도 대화가 열립니다. 이 화면은 현재 진행 상황을 계속 표시합니다.",
+  "be0c161c8a8fa711": "현재 단계",
   "692f36c4986fb6e4": "Update requirements",
+  "92c871b55fba50af": "이 결과에 대해 후속 질문하기…",
+  "eac1b75b329d32e4": "진행 상황을 묻거나 작업 변경…",
   "2f70f8815d1fb0c6": "Describe what should change or replace an earlier requirement…",
   "47706aa943be699c": "Use Adjust in the open question to revise the plan.",
-  "fa21242309b1dc15": "Minor changes go to the same worker after the current step. A new goal or acceptance criteria require another plan review.",
+  "5c8d365adf42a455": "주 검토자가 이전 결과를 참고해 새 실행을 시작합니다.",
+  "1b3f32e18e2d9f43": "현재 단계가 끝나면 주 심사자가 메시지를 하나씩 확인합니다.",
   "1b88033bee5a9d4e": "Submitting…",
+  "4daf6cd7b3c94069": "대화 계속하기",
+  "e0f03d49d346c82f": "워크플로에 보내기",
   "12dc4b4e3d4a2feb": "Submit update",
+  "9ca0af927310e9c0": "전달 대기 중",
+  "976491e1449d8f3c": "검토자 한 명이 수신함",
+  "3d5a4cec98aaf2a6": "전달 완료, 응답 대기 중",
+  "0616952204ad08b1": "응답 수신",
+  "789953967571d96e": "새 요구 사항으로 대체됨",
+  "bc6a20171e46bdfb": "전달 기록 없음",
+  "e3c6175849ab6d8a": "직접 답변",
   "ce090394867122c2": "저장하지 않고 나갈까요? 이 파일의 변경 사항이 사라집니다.",
   "b2b0196ed100a298": "저장되지 않은 변경 사항",
   "e2c568e32501dd8e": "저장되어 실행 중",
@@ -21588,6 +21652,9 @@
   "e5f0a740f34abf81": "실행 열기",
   "b64bad46b0393fcc": "실행 읽기",
   "8779da9f65deb1b4": "필터",
+  "232be529e2b4c6e0": "워크플로 목록 너비 조절",
+  "1cec2142bdf2b058": "역할 채팅 너비 조절",
+  "1aad60af813ad03d": "드래그하여 너비를 조절하고 두 번 클릭하여 초기화하세요.",
   "115c69de3202f664": "열기",
   "a7cada74ffde72c4": [
     [
@@ -22469,8 +22536,24 @@
   "f98a3eced4876b0c": "취미와 생활",
   "99787fcc8906b220": "이모지",
   "9f218771174cc38d": "모노그램",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22485,8 +22568,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",
@@ -22560,14 +22659,32 @@
   "a0a40e4f3b7652dd": [["label"], " 항목"],
   "6bfbb7478e35f0f6": "사전",
   "08af79b31299d04c": [
-    { "t": "span", "i": 2, "c": [{ "i": 3, "v": "v" }, "을(를) 통한 "] },
-    { "i": 1, "v": "v" }
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "을(를) 통한 "
+      ]
+    },
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
   "b551a0ec0d89adbd": "The task cannot be sent yet. Check the project, connection and task text.",
   "ee0ea689cfc378de": "Limit the task to 16,000 characters.",
+  "fe8216bb705270cd": [
+    "로컬 워크플로가 요청을 거부했습니다(HTTP ",
+    ["_gt_1"],
+    "). 입력한 내용은 유지됩니다."
+  ],
   "b7bdfe500598f640": "Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.",
-  "7ffb582da160b155": "Dual review started. Open Workflows to follow it.",
+  "013cc5412a1ffce5": "워크플로가 시작됨",
   "c626556267b04869": "받아쓰기 내용이 전송되지 않았습니다. 원래 초안에서 키를 안전하게 저장하거나 삭제한 후 다시 보내세요.",
   "215ec8bfe5df602c": "스킬 지침을 아직 이 메시지에 삽입하는 중입니다.",
   "3f03e263cdc77407": "초안에 표시되면 다시 보내세요.",
@@ -22588,11 +22705,21 @@
     " 소유자 설정을 따릅니다."
   ],
   "a21254b9f28477f8": [["repository"], "에 대한 ", ["label"], " 계정"],
-  "ee6b90e6f14ca6b5": ["기본값(", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "기본값(",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "기본값",
   "9074ac3bf0bf490a": [
     "이 로그인이 더 이상 로그인되어 있지 않아 ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     "은(는) 기본 계정을 사용합니다."
   ],
   "4e1b110c75783939": "재정의 해제",

@@ -8449,7 +8449,11 @@
           [
             "term",
             "select",
-            { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "demande de modification",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8458,7 +8462,11 @@
           [
             "term",
             "select",
-            { "cr": "demandes de modification", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "demandes de modification",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9917,9 +9925,10 @@
   "99c183d2407cd36d": "Ajoutez un projet pour commencer",
   "90f531e74be9f1ea": ["Que devons-nous construire dans ", ["project"], " ?"],
   "e89f7d6b263386e0": "Que construit-on ?",
-  "35aa8552841e51fb": "Simple questions go to the worker. New tasks get plan and result reviews. Minor updates stay with the worker.",
+  "cd223dc8e97f3b56": "Le responsable répond aux questions et confie les tâches simples à l’exécutant. Pour les tâches complexes, A et B donnent chacun un avis.",
   "cf3c6c81a9927b16": "Manage presets",
   "c3c908dbd23cc9b6": "Workflow definitions",
+  "8b9a9706b5709d87": "Responsable de la revue",
   "b1f5a54f045175e3": "Workflow roles",
   "726308ccc5686f20": [
     "Independent task in ",
@@ -9927,9 +9936,8 @@
     ". No chat history is included. The worker can edit files."
   ],
   "17f1262c9f806a81": "Return to normal chat",
+  "720662a69ffd8303": "Démarrage du flux…",
   "df162faef48f2f69": "Approve plan first",
-  "f00b33acde8498e0": ["Round limit ", ["limit"]],
-  "903fa03957411e41": "Starting dual review…",
   "2c283e575bd29741": "Médias",
   "b03fcaabf3fbb5a4": "Afficher la capture d’écran",
   "f25f86888fdd2484": "Afficher le JSON d’accessibilité",
@@ -13728,7 +13736,17 @@
   "ec4bf0bce12d6b9c": "Association...",
   "3e42814d5a07cf27": "Associer",
   "2fa87a620c5db1e0": "Associer une pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " veut fusionner dans ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " veut fusionner dans ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0132728080519974": [
     "Impossible de copier le lien de la ",
@@ -15387,7 +15405,14 @@
   "90084d8fffa782d8": "Associée par vous",
   "d7ed527e069220cf": "Créée depuis ce fil",
   "8f6d43742110dd63": "Associée par l’agent",
-  "a3d03da7c8b9912e": ["associée", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "associée",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "edd5611a96a67013": "Écartée",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
@@ -15420,10 +15445,24 @@
   "5f029a6440de2840": "Éléments associés indisponibles",
   "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " associée"], "other": [["count"], " associées"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " associée"],
+        "other": [["count"], " associées"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " ouverte"], "other": [["count"], " ouvertes"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ouverte"],
+        "other": [["count"], " ouvertes"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
   "15a560968264b0ed": "Ouvrir",
@@ -16119,7 +16158,16 @@
   "e05df18a60c4310e": "Politique partagée",
   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "seconde",
+        "other": "secondes"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
@@ -21191,30 +21239,23 @@
   ],
   "625f25278bc683ba": "Environnement choisi (indisponible)",
   "e69e34d4f44d4136": "Intégrées",
-  "315a1dd748b5af60": "Routes questions, tasks and updates, merges proposals and summarizes reviews.",
-  "22e18a62399d020f": "Coordinator",
-  "0fd2b1fd6bde050e": "Planner A",
-  "9bc3fe2dda9d9ca1": "Planner and reviewer A",
+  "f1bad0303cf3815b": "Oriente les demandes, arbitre entre les deux avis et vérifie le résultat au regard du plan.",
   "c447b91a9f3940da": "Proposes a plan and checks requirements and scope.",
-  "8d255c0e3f52dfb7": "Planner B",
-  "ccf29e6f6c7cc1ce": "Planner and reviewer B",
   "efa60026efae6719": "Challenges assumptions and checks edge cases and regressions.",
+  "1ee675c480c059c3": "Exécute le plan une fois et fournit les preuves. Peut modifier les fichiers.",
+  "b75ef1f0199eb0c4": "Rédige, crée ou met à jour des documents Feishu uniquement sur demande.",
   "b725d5af5e6ac805": "Worker",
-  "b1a5c13a1195c0af": "Implements the agreed plan and fixes rejected work. Can edit files.",
+  "d3fc53f772852284": "Rédacteur de documents",
   "69073d5cddd46da0": "Independent verifier",
   "f283fddd842a1296": "UI designer · Auto",
-  "c78fc247500bc91b": "Run extra checks in a new thread before A and B review the result.",
   "d51834909af2979e": "Verification model",
   "0bb2093d2afb538a": "Checks the result in a separate thread and collects evidence.",
-  "ce5143cb85394931": "Separate review models",
-  "35d5ecab060293c5": "Select a different pair for final review. By default the planning models return in new threads.",
   "ecc3b365efce4530": "Reviewer A",
-  "c6607a5a0d70e898": "Grades the evidence and checks B’s findings.",
   "b295c1e4d2bc2459": "Reviewer B",
-  "fe3d56dd1ce7e22d": "Reviews independently and checks A’s findings. Both must pass.",
   "0c01f940169b0c7c": "Connect to the local desktop server to configure roles.",
   "3888631bce622cd3": "Model unavailable. Choose another model.",
   "353ab1a9f55402d1": ["Reasoning effort for ", ["title"]],
+  "fad2dd3acb9597e8": ["Autorisations du rôle ", ["title"]],
   "5f8fb8391b189809": "Edit additional instructions",
   "2ca1cb7328cd0a09": "Add role instructions",
   "747547e310231570": ["Instructions for ", ["title"]],
@@ -21222,7 +21263,7 @@
   "c53b3666d8c810a8": "Remove keys before saving instructions.",
   "05aaa70aab3baa67": "Workflow presets",
   "0c403438e48d7bc2": "Changes save on this device and apply to new tasks sent from the composer. Running tasks keep their roles.",
-  "84f2a95147d85a8b": "Each role uses its own provider’s CLI and enabled MCP tools. Only the worker is instructed to edit files.",
+  "51cae3317e30621d": "Chaque rôle dispose par défaut d’un accès complet. Choisissez un mode plus restrictif pour demander confirmation.",
   "9e7f4cc910d85957": "Enable Workflows in Labs",
   "c52939372515a565": "Reset roles",
   "288fad92b98fce91": "Workflow preset",
@@ -21230,11 +21271,7 @@
   "f57f53a4cd075b4f": "Remove preset",
   "243922508cd718a0": "New preset name",
   "29ed25b833425267": "Save a copy",
-  "f08e51c1b0084734": "Run settings",
-  "b4fecc74452f3d5f": "Maximum rounds",
-  "8b4a9c5c272e4ab3": "One signed assignment counts as one round. Read-only questions and minor adjustments do not use another round.",
   "7adc53036760a4fa": "Core roles",
-  "ac64768792eb1b51": "A and B review the plan and the result in separate threads. Both must pass.",
   "2f56e54543a91418": "Optional roles",
   "8503b233393be865": "UI designer",
   "6afeccfb7568d85e": "Automatic adds a design pass when both planners identify layout or interaction work.",
@@ -21242,6 +21279,7 @@
   "377da7887be75a56": "Advanced role settings",
   "e9d6907d6ab8b9ea": "Designer model",
   "14b0effe4d6c251d": "Proposes layout, interaction states and visual checks before the plan is merged.",
+  "3746195f4d320116": "Lancer les contrôles indépendants avant la vérification du responsable.",
   "cddc988a3dec56bf": "Utilise le dernier commit de la branche distante suivie par la branche de base, même si son nom diffère. Sinon, utilise la branche du même nom sur origin. Utilise votre branche locale si cette branche distante n’existe pas.",
   "16c4d5f3c37666d0": "Réinitialiser le démarrage des nouveaux worktrees depuis le remote à la valeur par défaut",
   "d013fecdabd3c75f": "Faire partir les nouveaux worktrees du distant par défaut",
@@ -22607,18 +22645,47 @@
   "034099202926ab1d": "30 jours",
   "c641e18bae73f231": "90 jours",
   "9fce723adcf02071": "Use up to 6,000 characters and remove keys and secret references.",
-  "66e3133cfe4e6f9b": "Update received. The coordinator will route it after the current step.",
+  "136cee089efe3d8a": "Le résultat précédent peut contenir un secret. Lancez une discussion sans ce contexte.",
+  "499f25d8d9ee76e3": "Mise à jour en attente pour la prochaine étape.",
   "1703bf17b22d9915": "This task is no longer accepting changes. Your text is still here.",
   "fda094ad4c0a3841": "Update unconfirmed. Retry the same text to avoid a duplicate.",
-  "5aecd0ffb5d2819e": "Read-only question · Worker",
-  "492b0ee5dae9958f": "Full review · Plan, work and verify",
-  "e47c299b46d22235": "Minor adjustment · Same worker, then result review",
+  "3dad7a380176f007": "Discussion du flux",
+  "00374d9fac55c457": "Décision en cours",
+  "5f2167ba6f61227c": "Messages précédents",
+  "92871b4cf7241578": "Aucune décision enregistrée",
+  "eb9ba4217dc8890d": "Rédacteur · Création ou modification d’un document Feishu",
+  "14ca873a60ce7eee": "Rédacteur · Brouillon uniquement, sans envoi",
+  "e94eeaaf789dcb9a": "Exécution précédente",
+  "182b54eb790783bb": "Discussion avec un seul modèle",
+  "cad6fa8c403e96fc": "Affectation du message",
+  "c2b159549348f2eb": "Décision du responsable",
+  "7f07691946a7f982": "Ajustement mineur · Même exécutant",
+  "9bac6872eefe14d7": "Vérifier les résultats",
+  "ae34c40c4287c539": "Avis superposés",
+  "77b3ecd64834902a": "Avis côte à côte",
+  "c7319fe00776d6f0": "Afficher seulement l’avis A",
+  "5424e6080b7ea23a": "Afficher seulement l’avis B",
+  "fb5e5ebe2f328082": "Étapes du flux",
+  "74afd78eb658f6e1": "Sélectionnez une étape pour ouvrir sa discussion. La vue suit toujours l’exécution.",
+  "be0c161c8a8fa711": "Étape actuelle",
   "692f36c4986fb6e4": "Update requirements",
+  "92c871b55fba50af": "Poser une question sur ce résultat…",
+  "eac1b75b329d32e4": "Demander l’avancement ou modifier la tâche…",
   "2f70f8815d1fb0c6": "Describe what should change or replace an earlier requirement…",
   "47706aa943be699c": "Use Adjust in the open question to revise the plan.",
-  "fa21242309b1dc15": "Minor changes go to the same worker after the current step. A new goal or acceptance criteria require another plan review.",
+  "5c8d365adf42a455": "La prochaine exécution tiendra compte du résultat précédent.",
+  "1b3f32e18e2d9f43": "Le responsable examine chaque message après cette étape.",
   "1b88033bee5a9d4e": "Submitting…",
+  "4daf6cd7b3c94069": "Continuer la discussion",
+  "e0f03d49d346c82f": "Envoyer au flux",
   "12dc4b4e3d4a2feb": "Submit update",
+  "9ca0af927310e9c0": "En attente de transmission",
+  "976491e1449d8f3c": "Reçu par une personne sur deux",
+  "3d5a4cec98aaf2a6": "Transmis, en attente de réponse",
+  "0616952204ad08b1": "Réponse reçue",
+  "789953967571d96e": "Remplacé par de nouvelles exigences",
+  "bc6a20171e46bdfb": "Aucune transmission enregistrée",
+  "e3c6175849ab6d8a": "Réponse directe",
   "ce090394867122c2": "Quitter sans enregistrer ? Vos modifications de ce fichier seront perdues.",
   "b2b0196ed100a298": "Modifications non enregistrées",
   "e2c568e32501dd8e": "Enregistré et en service",
@@ -22852,6 +22919,9 @@
   "e5f0a740f34abf81": "ouvrir l'exécution",
   "b64bad46b0393fcc": "lire l'exécution",
   "8779da9f65deb1b4": "filtrer",
+  "232be529e2b4c6e0": "Redimensionner la liste des workflows",
+  "1cec2142bdf2b058": "Redimensionner la discussion du rôle",
+  "1aad60af813ad03d": "Faites glisser pour redimensionner. Double-cliquez pour réinitialiser.",
   "115c69de3202f664": "Ouvrir",
   "a7cada74ffde72c4": [
     [
@@ -23923,14 +23993,32 @@
   "a0a40e4f3b7652dd": ["Entrées du ", ["label"]],
   "6bfbb7478e35f0f6": "dictionnaire",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "Impossible d'insérer les instructions de la compétence. Choisissez un fichier de compétence local complet et lisible.",
   "b551a0ec0d89adbd": "The task cannot be sent yet. Check the project, connection and task text.",
   "ee0ea689cfc378de": "Limit the task to 16,000 characters.",
+  "fe8216bb705270cd": [
+    "Le flux local a refusé la requête (HTTP ",
+    ["_gt_1"],
+    "). Votre texte est conservé."
+  ],
   "b7bdfe500598f640": "Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.",
-  "7ffb582da160b155": "Dual review started. Open Workflows to follow it.",
+  "013cc5412a1ffce5": "Flux démarré",
   "c626556267b04869": "La dictée n’a pas été envoyée. Sécurisez ou retirez les clés du brouillon d’origine, puis renvoyez-le.",
   "215ec8bfe5df602c": "Insertion des instructions de la compétence dans ce message en cours.",
   "3f03e263cdc77407": "Renvoyez quand elles apparaissent dans le brouillon.",
@@ -23952,11 +24040,21 @@
     " dans les réglages de Gestion de versions."
   ],
   "a21254b9f28477f8": ["Compte ", ["label"], " pour ", ["repository"]],
-  "ee6b90e6f14ca6b5": ["Par défaut (", { "t": "RedactedLogin", "i": 1 }, ")"],
+  "ee6b90e6f14ca6b5": [
+    "Par défaut (",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    ")"
+  ],
   "affaa9baf4210546": "Par défaut",
   "9074ac3bf0bf490a": [
     "Cet identifiant n’est plus connecté, ",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " utilise donc le compte par défaut."
   ],
   "4e1b110c75783939": "Supprimer le remplacement",

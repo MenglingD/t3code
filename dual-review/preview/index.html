@@ -1,0 +1,4601 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>双审协作 · 三种工作流布局</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --paper: #fff;
+        --rail: #f7f8fa;
+        --canvas: #f1f3f6;
+        --ink: #1f2630;
+        --text: #394353;
+        --muted: #667080;
+        --line: #e1e5ea;
+        --soft: #edf0f4;
+        --hover: #eef1f5;
+        --primary: #4756bf;
+        --selected: #e8ecfc;
+        --green: #16765e;
+        --greenbg: #e0f5ed;
+        --blue: #225bbd;
+        --bluebg: #eaf1ff;
+        --purple: #7545bf;
+        --purplebg: #f1eaff;
+        --amber: #9c5c12;
+        --amberbg: #fff1d8;
+        --shadow: 0 1px 3px #1b233008;
+        --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+        --paper: #1e2229;
+        --rail: #191c22;
+        --canvas: #14171c;
+        --ink: #f2f3f6;
+        --text: #d4d8e0;
+        --muted: #9ca6b5;
+        --line: #333a46;
+        --soft: #282e38;
+        --hover: #2e3541;
+        --primary: #b3bcff;
+        --selected: #2a3351;
+        --green: #7bdbba;
+        --greenbg: #183c34;
+        --blue: #8ab9ff;
+        --bluebg: #203355;
+        --purple: #c5a8ff;
+        --purplebg: #392d50;
+        --amber: #efbe7b;
+        --amberbg: #45351d;
+        --shadow: none;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      button,
+      textarea {
+        color: inherit;
+        font: inherit;
+      }
+      button {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        border: 0;
+        background: transparent;
+        white-space: nowrap;
+        padding: 0;
+      }
+      button:hover {
+        background: var(--hover);
+      }
+      button:disabled {
+        cursor: default;
+      }
+      button:focus-visible,
+      summary:focus-visible,
+      [role="separator"]:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+      svg {
+        height: 17px;
+        width: 17px;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        fill: none;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+        flex-shrink: 0;
+      }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          14px/1.55 -apple-system,
+          BlinkMacSystemFont,
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        margin: 0;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 19px;
+        line-height: 1.45;
+        letter-spacing: -0.35px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      h3 {
+        font-size: 15px;
+      }
+      small {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      time,
+      code,
+      .mono {
+        font: 12px/1.6 var(--mono);
+      }
+      time {
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      code {
+        background: var(--rail);
+        padding: 2px 5px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        overflow-wrap: anywhere;
+      }
+      #shell {
+        height: 100dvh;
+        min-height: 500px;
+        display: grid;
+        grid-template-rows: 58px minmax(0, 1fr);
+      }
+      header,
+      .row,
+      .buttonrow,
+      .rolehead,
+      .composefoot {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .push {
+        margin-left: auto;
+      }
+      .icon {
+        height: 30px;
+        width: 30px;
+        color: var(--muted);
+        border-radius: 6px;
+      }
+      .icon:hover {
+        color: var(--ink);
+      }
+      .bar {
+        padding: 0 20px;
+        border-bottom: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 12px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 560;
+      }
+      .brand .mark {
+        width: 29px;
+        height: 29px;
+        background: #29303d;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+      }
+      .brand svg {
+        width: 18px;
+        height: 18px;
+      }
+      .sep {
+        color: var(--muted);
+        opacity: 0.65;
+      }
+      .dim {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .seg {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        background: var(--canvas);
+        border-radius: 9px;
+      }
+      .seg button {
+        border: 1px solid transparent;
+        font-size: 13px;
+        color: var(--muted);
+        border-radius: 7px;
+        height: 31px;
+        padding: 0 12px;
+        gap: 7px;
+      }
+      .seg button[aria-pressed="true"] {
+        color: var(--ink);
+        background: var(--paper);
+        border-color: var(--line);
+        box-shadow: 0 1px 3px #10182810;
+        font-weight: 600;
+      }
+      .seg svg {
+        height: 15px;
+        width: 15px;
+      }
+      .bar .end {
+        justify-content: flex-end;
+      }
+      .demo {
+        font-size: 12px;
+        padding: 3px 8px;
+        background: var(--amberbg);
+        color: var(--amber);
+        border-radius: 6px;
+        font-weight: 500;
+      }
+      .body {
+        display: flex;
+        min-height: 0;
+        overflow: hidden;
+      }
+      .flow {
+        display: flex;
+        flex-direction: column;
+        background: var(--rail);
+        width: clamp(267px, 23vw, 345px);
+        flex-shrink: 0;
+        border-right: 1px solid var(--line);
+        overflow: auto;
+      }
+      .task {
+        padding: 23px 22px 20px;
+      }
+      .task .row {
+        font-size: 12px;
+        color: var(--muted);
+        gap: 7px;
+        margin-bottom: 10px;
+      }
+      .task h1 {
+        font-weight: 650;
+      }
+      .task p {
+        font-size: 13px;
+        margin-top: 8px;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+      .folder {
+        font: 12px var(--mono);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--text);
+      }
+      .folder svg {
+        width: 15px;
+      }
+      .flowtitle {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 550;
+        padding: 16px 5px 8px;
+        margin: 0 16px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        gap: 10px;
+      }
+      .flowtitle span:last-child {
+        margin-left: auto;
+        font-weight: 400;
+      }
+      .timeline {
+        margin: 0 12px;
+        position: relative;
+      }
+      .station {
+        position: relative;
+      }
+      .station:before {
+        content: "";
+        position: absolute;
+        left: 21px;
+        top: 35px;
+        bottom: -21px;
+        border-left: 1px solid #cbd2dc;
+        opacity: 0.8;
+        pointer-events: none;
+      }
+      .station:last-child:before {
+        display: none;
+      }
+      .station.done:before {
+        border-color: var(--green);
+      }
+      .stage {
+        width: 100%;
+        padding: 12px 11px;
+        display: grid;
+        grid-template-columns: 21px 1fr auto;
+        gap: 10px;
+        align-items: start;
+        text-align: left;
+        border-radius: 10px;
+        white-space: normal;
+      }
+      .station + .station {
+        margin-top: 6px;
+      }
+      .station.selected {
+        background: var(--selected);
+        border-radius: 10px;
+      }
+      .station.selected .stage:hover {
+        background: transparent;
+      }
+      .stage strong {
+        font-size: 14px;
+        font-weight: 570;
+        display: block;
+      }
+      .stage small {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+      }
+      .n {
+        border: 1px solid var(--line);
+        color: var(--muted);
+        background: var(--paper);
+        height: 21px;
+        width: 21px;
+        font-size: 11px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        position: relative;
+        font-weight: 600;
+      }
+      .done .n {
+        background: var(--greenbg);
+        color: var(--green);
+        border-color: var(--greenbg);
+      }
+      .done .n svg {
+        width: 13px;
+        stroke-width: 2.5;
+      }
+      .selected .n {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--paper);
+      }
+      .selected strong {
+        color: var(--primary);
+      }
+      .child {
+        margin: 0 8px 0 36px;
+        padding: 0 0 8px;
+      }
+      .child button {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 8px;
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-size: 12px;
+        color: var(--text);
+      }
+      .child button:hover,
+      .child button.active {
+        background: var(--paper);
+      }
+      .child .avatar {
+        height: 20px;
+        width: 20px;
+        border-radius: 6px;
+        font-size: 11px;
+      }
+      .child .dot {
+        margin-left: auto;
+      }
+      .flowfoot {
+        padding: 16px 20px 18px;
+        margin-top: auto;
+      }
+      .flowfoot .row {
+        font-size: 12px;
+        color: var(--text);
+        margin-bottom: 6px;
+      }
+      .flowfoot svg {
+        width: 15px;
+        color: var(--primary);
+      }
+      .flowfoot small {
+        display: block;
+        line-height: 1.7;
+      }
+      .flowfoot > div {
+        border-top: 1px solid var(--line);
+        padding-top: 14px;
+      }
+      main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--canvas);
+      }
+      .phase {
+        padding: 17px 24px 15px;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-shrink: 0;
+      }
+      .phase h2 {
+        font-weight: 630;
+        font-size: 18px;
+      }
+      .phase p {
+        font-size: 12.5px;
+        color: var(--muted);
+        margin-top: 3px;
+      }
+      .phase .row {
+        gap: 8px;
+      }
+      .mainbtn {
+        border-radius: 7px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        padding: 6px 11px;
+        box-shadow: var(--shadow);
+        font-size: 13px;
+        font-weight: 540;
+      }
+      .mainbtn svg {
+        height: 14px;
+        width: 14px;
+      }
+      .mainbtn:hover {
+        border-color: var(--muted);
+        background: var(--paper);
+      }
+      .mainbtn:disabled {
+        color: var(--muted);
+        opacity: 0.55;
+      }
+      .stage-nav {
+        margin-left: auto;
+        display: flex;
+        gap: 6px;
+      }
+      .stage-nav .icon {
+        box-shadow: var(--shadow);
+        border: 1px solid var(--line);
+        background: var(--paper);
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        background: var(--green);
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+      .badge {
+        font-weight: 500;
+        font-size: 12px;
+        color: var(--green);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      .badge .dot {
+        width: 6px;
+        height: 6px;
+      }
+      .canvas {
+        flex: 1;
+        min-height: 0;
+        padding: 0 20px 17px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .panes {
+        flex: 1;
+        min-height: 0;
+        min-width: 0;
+        display: grid;
+        --split: 50%;
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .panes.stack {
+        grid-template-rows: minmax(0, calc(var(--split) - 7px)) 14px minmax(0, 1fr);
+      }
+      .panes.side {
+        grid-template-columns: minmax(0, calc(var(--split) - 7px)) 14px minmax(0, 1fr);
+      }
+      .grip {
+        display: grid;
+        place-items: center;
+        cursor: row-resize;
+        touch-action: none;
+      }
+      .side .grip {
+        cursor: col-resize;
+      }
+      .grip:after {
+        content: "";
+        height: 3px;
+        width: 32px;
+        border-radius: 9px;
+        background: var(--muted);
+        opacity: 0.33;
+      }
+      .side .grip:after {
+        height: 32px;
+        width: 3px;
+      }
+      .grip:hover:after {
+        opacity: 1;
+        background: var(--primary);
+      }
+      .pane {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        --tone: var(--primary);
+        --bg: var(--selected);
+      }
+      .ra {
+        --tone: var(--blue);
+        --bg: var(--bluebg);
+      }
+      .rb {
+        --tone: var(--purple);
+        --bg: var(--purplebg);
+      }
+      .rw {
+        --tone: var(--green);
+        --bg: var(--greenbg);
+      }
+      .avatar {
+        height: 30px;
+        width: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: 8px;
+        color: var(--tone);
+        background: var(--bg);
+        font-weight: 680;
+        font-size: 14px;
+        flex-shrink: 0;
+      }
+      .rolehead {
+        border-bottom: 1px solid var(--soft);
+        padding: 12px 18px;
+        flex: none;
+        gap: 10px;
+      }
+      .rolehead .name {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        min-width: 0;
+        flex-wrap: wrap;
+      }
+      .rolehead h3 {
+        white-space: nowrap;
+        line-height: 1.3;
+      }
+      .rolehead .model {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .rolehead .meta {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .rolehead .meta time {
+        font-size: 11px;
+      }
+      .rolehead .icon {
+        margin-right: -5px;
+      }
+      .log {
+        overflow: auto;
+        min-height: 0;
+        flex: 1;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+      }
+      .loginner {
+        padding: 16px 20px 13px;
+        max-width: 930px;
+        margin: 0 auto;
+      }
+      .logentry {
+        display: grid;
+        grid-template-columns: 19px minmax(0, 1fr);
+        gap: 10px;
+        align-items: start;
+      }
+      .logentry + .logentry {
+        margin-top: 14px;
+      }
+      .logentry > svg {
+        color: var(--tone);
+        margin-top: 3px;
+      }
+      .logentry p,
+      .message {
+        font-size: 14px;
+        line-height: 1.76;
+        overflow-wrap: anywhere;
+        color: var(--text);
+      }
+      .logentry b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .tool {
+        color: var(--muted);
+        min-width: 0;
+      }
+      .tool summary {
+        user-select: none;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        list-style: none;
+        cursor: pointer;
+        font-size: 12.5px;
+        min-height: 22px;
+        flex-wrap: wrap;
+      }
+      .tool summary::-webkit-details-marker {
+        display: none;
+      }
+      .tool summary svg {
+        width: 14px;
+        height: 14px;
+        transition: transform 0.12s;
+      }
+      .tool[open] summary svg {
+        transform: rotate(90deg);
+      }
+      .tool pre {
+        padding: 11px 13px;
+        margin: 8px 0 2px;
+        border: 1px solid var(--line);
+        background: var(--rail);
+        color: var(--text);
+        font: 12px/1.75 var(--mono);
+        border-radius: 7px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .tool code {
+        padding: 0 5px;
+        font-size: 11.5px;
+      }
+      .tool .ok {
+        margin-left: 3px;
+        color: var(--green);
+        font-size: 12px;
+      }
+      .logentry.inflight {
+        color: var(--tone);
+        font-size: 13px;
+        line-height: 1.75;
+      }
+      .spinner {
+        height: 13px;
+        width: 13px;
+        margin: 5px 3px;
+        border: 1.8px solid var(--tone);
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: spin 1.4s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .extra {
+        display: none;
+      }
+      .side .extra,
+      .single .extra {
+        display: grid;
+      }
+      .single .loginner {
+        padding: 24px 26px;
+      }
+      .single .logentry + .logentry {
+        margin-top: 21px;
+      }
+      .single .logentry p {
+        font-size: 15px;
+      }
+      .target {
+        margin: 0 15px 14px;
+        flex: none;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 9px 9px 9px 13px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        box-shadow: var(--shadow);
+        background: var(--paper);
+      }
+      .target:focus-within {
+        border-color: var(--tone);
+        box-shadow: 0 0 0 2px var(--bg);
+      }
+      .target textarea {
+        flex: 1;
+        min-width: 0;
+        outline: none;
+        border: 0;
+        padding: 5px 0;
+        resize: none;
+        font-size: 14px;
+        line-height: 21px;
+        max-height: 86px;
+        min-height: 31px;
+        display: block;
+        background: transparent;
+      }
+      .target textarea::placeholder {
+        color: var(--muted);
+      }
+      .to {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--tone);
+        font-size: 12px;
+        font-weight: 550;
+        white-space: nowrap;
+      }
+      .to svg {
+        width: 13px;
+      }
+      .send {
+        width: 31px;
+        height: 31px;
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 8px;
+      }
+      .send:hover {
+        background: var(--tone);
+      }
+      .send:disabled {
+        background: var(--soft);
+        color: var(--muted);
+      }
+      .send svg {
+        stroke-width: 2;
+      }
+      .sender {
+        margin-top: 14px;
+        margin-left: auto;
+        max-width: 85%;
+        background: var(--bg);
+        width: fit-content;
+        padding: 8px 13px;
+        border-radius: 9px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 14px;
+      }
+      .replyhint {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 5px;
+        color: var(--green);
+        font-size: 12px;
+        margin: 5px 0;
+      }
+      .replyhint svg {
+        width: 13px;
+      }
+      .endnote {
+        border-top: 1px solid var(--line);
+        padding: 14px 22px;
+        color: var(--muted);
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .focusbar {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+      .focusbar button {
+        display: flex;
+        flex: 1;
+        gap: 9px;
+        align-items: center;
+        padding: 9px 13px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        color: var(--text);
+        font-size: 13px;
+        justify-content: flex-start;
+        background: var(--paper);
+      }
+      .focusbar button[aria-pressed="true"] {
+        border-color: var(--tone);
+        background: var(--bg);
+        color: var(--tone);
+        font-weight: 600;
+      }
+      .focusbar .avatar {
+        background: var(--bg);
+        height: 23px;
+        width: 23px;
+      }
+      .focusbar .dot {
+        margin-left: auto;
+      }
+      .focusbar .hint {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+      }
+      .focusbar button {
+        min-width: 0;
+      }
+      .delta {
+        font-family: var(--mono);
+        color: var(--green);
+        font-size: 12px;
+      }
+      .delta em {
+        color: #bc4f47;
+        font-style: normal;
+      }
+      .mobileflow {
+        display: none;
+      }
+      .tiny {
+        font-size: 11px;
+        line-height: 1;
+        color: var(--muted);
+        font-weight: 560;
+      }
+      button[aria-pressed="true"] .tiny {
+        color: var(--primary);
+      }
+      @media (min-height: 920px) {
+        .stack .extra.first {
+          display: grid;
+        }
+        .stack .loginner {
+          padding-top: 20px;
+        }
+        .stack .logentry + .logentry {
+          margin-top: 16px;
+        }
+      }
+      @media (max-width: 1090px) {
+        .flow {
+          width: 258px;
+        }
+        .phase {
+          padding: 14px 17px;
+        }
+        .canvas {
+          padding: 0 13px 12px;
+        }
+        .side .rolehead {
+          padding: 11px 13px;
+          gap: 8px;
+        }
+        .side .rolehead .name {
+          display: block;
+        }
+        .side .rolehead time {
+          display: none;
+        }
+        .side .loginner {
+          padding: 14px;
+        }
+        .side .target {
+          margin: 0 10px 10px;
+        }
+        .rolehead .meta {
+          gap: 8px;
+        }
+        .side .to {
+          display: none;
+        }
+        .bar {
+          padding: 0 14px;
+        }
+        .seg button {
+          padding: 0 9px;
+        }
+        .brand .aux {
+          display: none;
+        }
+      }
+      @media (max-height: 770px) {
+        .task {
+          padding: 16px 18px;
+        }
+        .task p {
+          display: none;
+        }
+        .station + .station {
+          margin-top: 2px;
+        }
+        .stage {
+          padding-block: 10px;
+        }
+        .rolehead {
+          padding: 8px 14px;
+        }
+        .loginner {
+          padding: 11px 15px;
+        }
+        .logentry + .logentry {
+          margin-top: 9px;
+        }
+        .target {
+          margin: 0 10px 10px;
+          padding: 6px 8px 6px 11px;
+        }
+        .phase {
+          padding-block: 10px;
+        }
+        .phase p {
+          display: none;
+        }
+        .stack .loginner {
+          padding-block: 9px;
+        }
+        .stack .logentry + .logentry {
+          margin-top: 7px;
+        }
+        .stack .logentry p {
+          font-size: 13px;
+        }
+        .flowfoot {
+          padding: 10px 19px;
+        }
+        .flowfoot > div {
+          padding-top: 10px;
+        }
+      }
+      @media (max-width: 820px) {
+        .flow {
+          display: none;
+        }
+        .flow.open {
+          display: flex;
+          position: absolute;
+          top: 58px;
+          bottom: 0;
+          left: 0;
+          z-index: 4;
+          width: min(90vw, 320px);
+          box-shadow: 7px 0 40px #1c26332b;
+        }
+        .mobileflow {
+          display: flex;
+        }
+        .brand .mark,
+        .brand .aux,
+        .brand .sep,
+        .end .icon.reset {
+          display: none;
+        }
+        .brand {
+          font-size: 13px;
+          gap: 4px;
+        }
+        .bar {
+          gap: 5px;
+          padding: 0 10px;
+        }
+        .seg button {
+          height: 30px;
+          padding: 0 8px;
+        }
+        .seg svg,
+        .seg .tiny {
+          display: none;
+        }
+        .end {
+          gap: 4px;
+        }
+        .side .logentry p {
+          font-size: 13px;
+        }
+        .phase h2 {
+          font-size: 16px;
+        }
+        .side .to {
+          display: none;
+        }
+        .canvas {
+          padding-inline: 10px;
+        }
+        .phase p {
+          display: none;
+        }
+        .rolehead time {
+          display: none;
+        }
+      }
+      @media (max-width: 625px) {
+        .brand .section,
+        .end .icon,
+        .stage-nav .icon,
+        .side .badge,
+        .side .rolehead .meta,
+        .side .model {
+          display: none;
+        }
+        .bar {
+          grid-template-columns: auto 1fr auto;
+        }
+        .seg {
+          justify-self: center;
+        }
+        .seg button {
+          font-size: 12px;
+        }
+        .side .target {
+          padding: 6px;
+          margin: 5px;
+          gap: 3px;
+        }
+        .side .target textarea {
+          font-size: 12px;
+        }
+        .side .loginner {
+          padding: 11px;
+        }
+        .side .logentry {
+          display: block;
+        }
+        .side .logentry > svg,
+        .side .spinner {
+          display: none;
+        }
+        .side .tool code {
+          word-break: break-all;
+        }
+        .rolehead {
+          padding: 8px 10px;
+          gap: 7px;
+        }
+        .rolehead .model {
+          font-size: 11px;
+        }
+        .rolehead .meta {
+          gap: 3px;
+        }
+        .rolehead .name {
+          display: block;
+        }
+        .rolehead .badge {
+          font-size: 11px;
+        }
+        .loginner,
+        .single .loginner {
+          padding: 12px;
+        }
+        .target {
+          gap: 5px;
+          padding: 6px 6px 6px 10px;
+          margin: 0 8px 8px;
+        }
+        .target textarea {
+          font-size: 13px;
+        }
+        .to {
+          display: none;
+        }
+        .focusbar .hint {
+          display: none;
+        }
+        .phase {
+          padding-inline: 13px;
+        }
+        .phase .badge {
+          display: none;
+        }
+        .phase h2 {
+          font-size: 15px;
+        }
+        .mainbtn {
+          font-size: 12px;
+          padding: 5px 8px;
+        }
+        .seg button {
+          padding: 0 7px;
+        }
+        .demo {
+          font-size: 11px;
+          padding: 3px 6px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .flow {
+        overflow: hidden;
+      }
+      .flowbody {
+        min-height: 0;
+        overflow: auto;
+        flex: 1;
+        scrollbar-width: thin;
+      }
+      .flowchat {
+        padding: 14px 16px 16px;
+        flex: none;
+        border-top: 1px solid var(--line);
+        background: var(--rail);
+      }
+      .chatlink {
+        font-size: 12px;
+        color: var(--muted);
+        padding: 3px 5px;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        gap: 3px;
+      }
+      .chatlink svg {
+        width: 13px;
+        height: 13px;
+      }
+      .fc-title {
+        gap: 7px;
+        font-size: 14px;
+        font-weight: 590;
+        min-height: 26px;
+      }
+      .fc-title svg {
+        color: var(--primary);
+        height: 16px;
+        width: 16px;
+      }
+      .fc-title .chatlink {
+        margin-left: auto;
+        font-weight: 450;
+      }
+      .fc-title .chatlink svg {
+        color: currentColor;
+        width: 14px;
+      }
+      .globalform {
+        margin-top: 10px;
+        display: block;
+        padding: 11px 10px 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--paper);
+        box-shadow: 0 1px 3px #1e2b550b;
+      }
+      .globalform:focus-within {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 2px var(--selected);
+      }
+      .globalform textarea {
+        width: 100%;
+        background: transparent;
+        display: block;
+        resize: none;
+        outline: 0;
+        border: none;
+        padding: 0;
+        font: inherit;
+        min-height: 46px;
+        line-height: 1.65;
+        color: var(--ink);
+        max-height: 96px;
+      }
+      .globalform textarea::placeholder {
+        color: var(--muted);
+      }
+      .globalform .composefoot {
+        margin-top: 6px;
+        gap: 6px;
+        color: var(--primary);
+        font-size: 12px;
+        font-weight: 550;
+      }
+      .composefoot svg {
+        width: 15px;
+      }
+      .globalform .send {
+        margin-left: auto;
+        background: var(--primary);
+        color: var(--paper);
+        height: 29px;
+        width: 29px;
+      }
+      .globalform .send:disabled {
+        background: var(--selected);
+        color: var(--primary);
+        opacity: 0.75;
+      }
+      .chatdesc {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.65;
+        margin-top: 6px;
+      }
+      .examples {
+        display: flex;
+        gap: 6px;
+        margin-top: 9px;
+        flex-wrap: wrap;
+      }
+      .examples button {
+        padding: 4px 8px;
+        font-size: 12px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--paper);
+        color: var(--text);
+      }
+      .examples button:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .threads {
+        padding: 19px 16px;
+        overflow: auto;
+        flex: 1;
+        min-height: 0;
+        scrollbar-width: thin;
+      }
+      .bubble {
+        margin: 0 0 19px 0;
+      }
+      .bubble .mine {
+        display: block;
+        color: var(--text);
+        padding: 9px 12px;
+        border-radius: 11px 11px 2px 11px;
+        background: var(--selected);
+        margin-left: 22px;
+        overflow-wrap: anywhere;
+        white-space: pre-wrap;
+        font-size: 13px;
+        line-height: 1.65;
+        width: fit-content;
+        margin-inline-start: auto;
+        max-width: 91%;
+      }
+      .bubble .answer {
+        font-size: 13px;
+        line-height: 1.65;
+        color: var(--text);
+        padding-top: 11px;
+      }
+      .bubble .row {
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 5px;
+      }
+      .bubble .row .avatar {
+        width: 20px;
+        height: 20px;
+        font-size: 11px;
+        background: var(--selected);
+        color: var(--primary);
+        border-radius: 5px;
+      }
+      .answer strong {
+        color: var(--ink);
+        font-weight: 590;
+      }
+      .answer p {
+        margin-top: 4px;
+      }
+      .answer button,
+      .receipt button {
+        display: inline-flex;
+        justify-content: flex-start;
+        font-size: 12px;
+        border-radius: 5px;
+        margin-top: 5px;
+        color: var(--primary);
+        font-weight: 550;
+        gap: 4px;
+      }
+      .answer button svg,
+      .receipt button svg {
+        width: 14px;
+      }
+      .receipt {
+        margin-top: 9px;
+        line-height: 1.6;
+        font-size: 12px;
+        color: var(--muted);
+        background: var(--paper);
+        padding: 8px 10px;
+        border-radius: 8px;
+        border-left: 3px solid var(--primary);
+      }
+      .receipt.worker {
+        border-left-color: var(--green);
+      }
+      .receipt b {
+        display: block;
+        font-size: 13px;
+        color: var(--ink);
+        font-weight: 580;
+      }
+      .historyHead {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        padding: 14px 17px 15px;
+        border-bottom: 1px solid var(--line);
+      }
+      .historyHead button {
+        align-self: flex-start;
+        display: flex;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .historyHead .row {
+        justify-content: space-between;
+      }
+      .historyHead h2 {
+        font-weight: 610;
+      }
+      .scope {
+        font-size: 12px;
+        color: var(--primary);
+        padding: 3px 7px;
+        background: var(--selected);
+        border-radius: 5px;
+        white-space: nowrap;
+      }
+      .notice {
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        color: var(--text);
+        font-size: 13px;
+      }
+      .notice b {
+        color: var(--primary);
+        white-space: nowrap;
+        font-weight: 550;
+      }
+      .notice > span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .notice svg {
+        width: 16px;
+        color: var(--primary);
+      }
+      .notice button {
+        margin-left: auto;
+        font-size: 12px;
+        font-weight: 550;
+        color: var(--primary);
+        padding: 3px;
+      }
+      .routed {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 13px;
+        line-height: 1.65;
+        color: var(--text);
+        padding: 10px 13px;
+        border-radius: 8px;
+        background: var(--selected);
+        margin-bottom: 14px;
+        overflow-wrap: anywhere;
+      }
+      .routed strong {
+        font-weight: 580;
+        white-space: nowrap;
+      }
+      .routed svg {
+        margin-top: 3px;
+        color: var(--primary);
+      }
+      .mobilechat {
+        display: none;
+      }
+      .suggest {
+        color: var(--muted);
+        font-size: 12.5px;
+        line-height: 1.7;
+      }
+      .side .rolehead .name {
+        flex-wrap: wrap;
+      }
+      .pane .logentry p {
+        line-height: 1.75;
+      }
+      @media (min-height: 810px) and (min-width: 1100px) {
+        .stack .extra.first {
+          display: grid;
+        }
+        .stack .loginner {
+          padding: 15px 21px;
+          max-width: 100%;
+        }
+        .stack .extra:not(.first) {
+          display: grid;
+        }
+        .stack .logentry + .logentry {
+          margin-top: 10px;
+        }
+        .stack .extra br {
+          display: none;
+        }
+        .stack .extra b {
+          margin-right: 7px;
+        }
+      }
+      @media (max-height: 860px) {
+        .flow .task {
+          padding: 14px 20px;
+        }
+        .flow .task p {
+          display: none;
+        }
+        .flowtitle {
+          padding: 10px 5px 6px;
+        }
+        .stage {
+          padding-block: 9px;
+        }
+        .flowchat {
+          padding: 10px 13px 13px;
+        }
+        .chatdesc {
+          line-height: 1.5;
+        }
+        .globalform {
+          margin-top: 7px;
+          padding-top: 9px;
+        }
+        .examples {
+          margin-top: 7px;
+        }
+      }
+      @media (max-height: 735px) {
+        .task .row {
+          margin-bottom: 5px;
+        }
+        .globalform textarea {
+          min-height: 30px;
+        }
+        .flowchat .chatdesc {
+          display: none;
+        }
+        .flow .task h1 {
+          font-size: 17px;
+        }
+        .stage small {
+          display: none;
+        }
+        .station:before {
+          top: 22px;
+          bottom: -18px;
+        }
+        .flow .task {
+          padding-block: 11px;
+        }
+        .child button {
+          padding-block: 3px;
+        }
+        .phase .badge {
+          display: none;
+        }
+      }
+      @media (max-width: 820px) {
+        .mobilechat {
+          display: flex;
+          gap: 4px;
+          font-size: 12px;
+          background: var(--selected);
+          color: var(--primary);
+          border-radius: 6px;
+          padding: 6px 9px;
+        }
+        .mobilechat svg {
+          height: 14px;
+          width: 14px;
+        }
+        .flowchat {
+          padding: 11px 13px 14px;
+        }
+        .flow .task p {
+          display: none;
+        }
+        .flow .task {
+          padding-block: 13px;
+        }
+        .task .row {
+          margin-bottom: 4px;
+        }
+        .task h1 {
+          font-size: 17px;
+        }
+        .stage {
+          padding-block: 9px;
+        }
+        .notice {
+          padding: 7px 9px;
+        }
+        .stage-nav .mainbtn {
+          font-size: 12px;
+        }
+      }
+      @media (max-width: 625px) {
+        .side .rolehead h3 {
+          font-size: 12px;
+          white-space: normal;
+        }
+        .side .rolehead {
+          padding-inline: 7px;
+        }
+        .side .rolehead .avatar {
+          width: 21px;
+          height: 23px;
+          font-size: 11px;
+        }
+        .side .target textarea {
+          width: 55%;
+        }
+        .side .tool {
+          overflow-wrap: anywhere;
+        }
+        .side .tool code {
+          max-width: 100%;
+        }
+        .side .rolehead .name {
+          overflow-wrap: anywhere;
+        }
+        .side .target .send {
+          width: 25px;
+          height: 25px;
+        }
+        .notice span {
+          display: none;
+        }
+        .side .routed {
+          display: block;
+        }
+        .side .routed svg {
+          display: none;
+        }
+        .side .routed strong {
+          white-space: normal;
+        }
+        .phase {
+          gap: 5px;
+        }
+        .mobilechat svg {
+          display: none;
+        }
+        .phase h2 {
+          font-size: 14px;
+        }
+      }
+      /* The live stage, the workflow conversation and an independently pinned thread. */
+      .livebody .flow {
+        width: clamp(229px, 19vw, 288px);
+      }
+      .livebody .task {
+        padding-inline: 17px;
+      }
+      .livebody .task h1 {
+        font-size: 17px;
+      }
+      .livebody .task p {
+        font-size: 12.5px;
+      }
+      .livebody .phase {
+        padding: 12px 19px;
+      }
+      .livebody .phase h2 {
+        font-size: 17px;
+      }
+      .livebody .phase .badge {
+        font-weight: 490;
+      }
+      .livebody .phase .row {
+        gap: 9px;
+      }
+      .livebody .stage-nav {
+        align-items: center;
+      }
+      .livebody .canvas {
+        padding: 0 15px 11px;
+        gap: 8px;
+      }
+      .livebody .flowtitle {
+        font-size: 12px;
+        margin: 0 12px;
+      }
+      .livebody .stage {
+        grid-template-columns: 21px 1fr auto;
+        padding-inline: 10px;
+        gap: 9px;
+      }
+      .flow .pinned {
+        background: var(--paper);
+        outline: 1px solid var(--line);
+        box-shadow: var(--shadow);
+      }
+      .flow .pinned.selected {
+        background: var(--selected);
+        outline: 1px solid var(--primary);
+      }
+      .flow .flowfoot {
+        padding: 14px 17px;
+      }
+      .follow {
+        padding: 10px 12px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        width: 100%;
+        border-radius: 8px;
+        color: var(--primary);
+        background: var(--selected);
+        font-weight: 600;
+        font-size: 13px;
+      }
+      .follow:hover {
+        filter: brightness(0.98);
+        background: var(--selected);
+      }
+      .follow .dot {
+        margin-left: auto;
+      }
+      .livebody .pane .rolehead {
+        padding: 10px 14px;
+      }
+      .livebody .pane .loginner {
+        padding: 13px 17px;
+      }
+      .livebody .stack .logentry + .logentry {
+        margin-top: 9px;
+      }
+      .livebody .stack .extra:not(.first) {
+        display: none;
+      }
+      .livebody .stack .extra.first {
+        display: grid;
+      }
+      .livebody .stack .logentry p {
+        font-size: 14px;
+        line-height: 1.66;
+      }
+      .livebody .stack .pane .loginner {
+        max-width: none;
+      }
+      .livebody .pane .logentry {
+        gap: 8px;
+      }
+      .livebody .panes {
+        min-height: 0;
+      }
+      .livebody .role-action {
+        display: inline-flex;
+        padding: 4px 8px;
+        border-radius: 6px;
+        color: var(--tone);
+        background: var(--bg);
+        font-weight: 540;
+        font-size: 12px;
+        gap: 4px;
+      }
+      .role-action svg {
+        width: 14px;
+        height: 14px;
+      }
+      .livebody .side .meta {
+        gap: 7px;
+      }
+      .livebody .side time {
+        display: none;
+      }
+      .livebody .side .rolehead .name {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+      }
+      .livebody .side .rolehead {
+        padding: 9px 12px;
+      }
+      .livebody .side .rolehead .model {
+        font-size: 11.5px;
+      }
+      .livebody .panes.side .badge {
+        font-size: 11.5px;
+      }
+      .livebody .stagebuttons {
+        margin: 0 14px 12px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .livebody .stagebuttons small {
+        font-size: 11px;
+      }
+      .livebody .mini-role {
+        font-weight: 550;
+        color: var(--tone);
+        font-size: 12px;
+        padding: 3px 6px;
+        border-radius: 6px;
+        background: var(--bg);
+      }
+      .livebody .station .stage time {
+        display: block;
+      }
+      .livebody .station .stage small {
+        line-height: 1.55;
+      }
+      .livebody .lead-tag {
+        font-size: 11px;
+        color: var(--primary);
+        background: var(--selected);
+        border-radius: 5px;
+        padding: 2px 7px;
+      }
+      .livebody .divider {
+        width: 1px;
+        height: 16px;
+        background: var(--line);
+        margin: 0 2px;
+      }
+      .livebody .now {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text);
+        font-size: 13px;
+      }
+      .livebody .followdot {
+        background: var(--green);
+        border-radius: 50%;
+        width: 7px;
+        height: 7px;
+        box-shadow: 0 0 0 3px var(--greenbg);
+      }
+      .livebody .log {
+        overscroll-behavior: contain;
+      }
+      .globaldesk {
+        position: relative;
+        z-index: 1;
+        flex-shrink: 0;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        margin: 0 15px 15px;
+      }
+      .globaldesk:focus-within {
+        border-color: var(--primary);
+      }
+      .globaldesk .globalform {
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+        padding: 11px 15px 12px;
+        border-radius: 0;
+        background: transparent;
+      }
+      .globaldesk .globalform textarea {
+        font-size: 14px;
+        line-height: 1.6;
+        padding: 4px 0;
+        min-height: 33px;
+        max-height: 72px;
+      }
+      .globaldesk .globalform .composefoot {
+        margin-top: 8px;
+        gap: 6px;
+      }
+      .globaldesk .globalform .composefoot .send {
+        height: 31px;
+        width: auto;
+        padding: 0 13px;
+        font-size: 13px;
+        gap: 7px;
+      }
+      .globaldesk .examples {
+        margin: 0;
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .globaldesk .examples button {
+        font-size: 12px;
+        gap: 4px;
+        line-height: 1.4;
+        padding: 4px 9px;
+        border-radius: 6px;
+        color: var(--muted);
+        font-weight: 440;
+      }
+      .globaldesk .examples button:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .globaldesk .examples svg {
+        width: 13px;
+      }
+      .routeband {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 15px;
+        background: var(--rail);
+        border-bottom: 1px solid var(--soft);
+        min-height: 45px;
+      }
+      .routeband .route-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .routeband .route-title svg {
+        width: 16px;
+        height: 16px;
+        color: var(--primary);
+      }
+      .routeband .chatlink {
+        margin-left: auto;
+        font-size: 12px;
+        gap: 4px;
+      }
+      .delivery {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+        flex-wrap: wrap;
+        font-size: 12px;
+      }
+      .delivery .waypoint {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        color: var(--muted);
+      }
+      .delivery .waypoint strong {
+        font-weight: 540;
+      }
+      .delivery .waypoint.done {
+        color: var(--green);
+      }
+      .delivery .waypoint.next {
+        color: var(--primary);
+        font-weight: 520;
+      }
+      .delivery .waypoint .avatar {
+        font-size: 10px;
+        height: 20px;
+        width: 20px;
+        border-radius: 6px;
+      }
+      .delivery .waypoint svg {
+        height: 14px;
+        width: 14px;
+      }
+      .flight {
+        width: 36px;
+        position: relative;
+        height: 2px;
+        background: var(--line);
+        color: var(--muted);
+        border-radius: 3px;
+        margin: 0 3px;
+      }
+      .flight:before {
+        position: absolute;
+        right: 0;
+        top: -2px;
+        width: 5px;
+        height: 5px;
+        border-top: 1.4px solid currentColor;
+        border-right: 1.4px solid currentColor;
+        transform: rotate(45deg);
+        content: "";
+      }
+      .flight.done {
+        color: var(--green);
+        background: var(--green);
+      }
+      .flight.sending:after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: -2.5px;
+        width: 7px;
+        height: 7px;
+        background: var(--primary);
+        box-shadow: 0 0 0 3px var(--selected);
+        border-radius: 50%;
+        animation: sendTo 0.65s ease-in-out 2 both;
+      }
+      @keyframes sendTo {
+        0% {
+          left: -5%;
+          opacity: 0;
+        }
+        12%,
+        85% {
+          opacity: 1;
+        }
+        100% {
+          left: 95%;
+          opacity: 0.25;
+        }
+      }
+      .delivery .waypoint.next .avatar {
+        background: var(--selected);
+        color: var(--primary);
+      }
+      .delivery .waypoint.done .avatar {
+        background: var(--greenbg);
+        color: var(--green);
+      }
+      .current-event {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 8px 15px 9px;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .current-event .rtext {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--text);
+      }
+      .current-event .reason {
+        display: flex;
+        color: var(--muted);
+        gap: 7px;
+        align-items: center;
+      }
+      .current-event .reason b {
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 560;
+        white-space: nowrap;
+      }
+      .current-event .reason span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .current-event .reason button {
+        font-size: 12px;
+        margin-left: auto;
+        color: var(--primary);
+        border-radius: 5px;
+      }
+      .preview-choices {
+        display: flex;
+        gap: 22px;
+        align-items: center;
+      }
+      .main-history {
+        background: var(--paper);
+        flex: 1;
+        min-height: 0;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+      }
+      .main-history .threads {
+        padding: 16px 20px;
+      }
+      .main-history .bubble {
+        margin-bottom: 17px;
+      }
+      .main-history .bubble .mine {
+        font-size: 14px;
+      }
+      .main-history .bubble .answer {
+        font-size: 14px;
+      }
+      .main-history .bubble .delivery {
+        margin: 5px 0;
+      }
+      .main-history .historyHead {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .main-history .historyHead button {
+        align-self: center;
+      }
+      .manual {
+        width: clamp(350px, 31vw, 560px);
+        min-width: 0;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        background: var(--paper);
+        border-left: 1px solid var(--line);
+        z-index: 2;
+      }
+      .manual.wide {
+        width: clamp(510px, 48vw, 850px);
+      }
+      .manual .drawer-head {
+        display: flex;
+        align-items: center;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--line);
+        gap: 8px;
+        min-height: 57px;
+      }
+      .drawer-head h2 {
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      .drawer-head .icon {
+        margin-left: auto;
+      }
+      .drawer-head small {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .drawer-head .icon + .icon {
+        margin-left: -5px;
+      }
+      .manual .panes {
+        min-height: 0;
+        flex: 1;
+        min-width: 0;
+      }
+      .manual .panes.stack {
+        grid-template-rows: minmax(0, calc(var(--split) - 4px)) 8px minmax(0, 1fr);
+      }
+      .manual .pane {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .manual .target {
+        margin: 0 12px 12px;
+      }
+      .manual .rolehead {
+        gap: 9px;
+      }
+      .manual .rolehead .name {
+        display: block;
+      }
+      .manual .rolehead .name h3 {
+        font-size: 14px;
+      }
+      .manual .rolehead .name .model {
+        font-size: 11px;
+      }
+      .manual .rolehead .meta {
+        gap: 6px;
+      }
+      .manual .rolehead .meta time {
+        display: none;
+      }
+      .manual .rolehead .meta .badge {
+        font-size: 12px;
+      }
+      .manual .logentry p,
+      .manual .single .logentry p,
+      .manual .stack .logentry p {
+        font-size: 13px;
+        line-height: 1.65;
+      }
+      .manual .panes .logentry + .logentry {
+        margin-top: 12px;
+      }
+      .manual .grip {
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        background: var(--canvas);
+      }
+      .manual .target textarea {
+        font-size: 13px;
+      }
+      .manual .target .to {
+        font-size: 11px;
+      }
+      .manual .target .to svg {
+        display: none;
+      }
+      .manual .logentry.extra {
+        display: none;
+      }
+      .manual .single .logentry.extra {
+        display: grid;
+      }
+      .manual .pane .rolehead {
+        border-top: 0;
+      }
+      .manual .pintabs {
+        display: flex;
+        gap: 5px;
+        border-bottom: 1px solid var(--line);
+        padding: 7px 13px;
+      }
+      .manual .pintabs button {
+        font-size: 12px;
+        color: var(--muted);
+        border-radius: 6px;
+        padding: 4px 10px;
+      }
+      .manual .pintabs button[aria-pressed="true"] {
+        background: var(--selected);
+        color: var(--primary);
+        font-weight: 550;
+      }
+      .relay-note {
+        padding: 8px 12px;
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        color: var(--muted);
+        background: var(--rail);
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+      }
+      .relay-note svg {
+        width: 14px;
+      }
+      .livebody .station.receiving {
+        animation: receive 1.8s ease-out;
+      }
+      @keyframes receive {
+        0%,
+        35% {
+          box-shadow: 0 0 0 2px var(--green);
+          background: var(--greenbg);
+        }
+        100% {
+          box-shadow: none;
+        }
+      }
+      .livebody .log .routed {
+        padding: 7px 10px;
+        margin: 0 0 10px;
+        font-size: 12px;
+      }
+      .routed span {
+        max-height: 5em;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      .livebody .station:not(.selected) .stage:disabled {
+        opacity: 0.7;
+      }
+      .livebody .stage:disabled:hover {
+        background: none;
+      }
+      .livebody .stage:disabled {
+        cursor: default;
+      }
+      .livebody .transition-tip {
+        height: 20px;
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+      .livebody .more {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        white-space: nowrap;
+      }
+      .livebody .mainbtn:disabled {
+        pointer-events: none;
+      }
+      .livebody .initial {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .badge.muted {
+        color: var(--muted);
+      }
+      .highlight {
+        background: var(--selected);
+        padding: 1px 5px;
+        border-radius: 5px;
+        font-size: 12px;
+        color: var(--primary);
+      }
+      .livebody .extra.first {
+        display: grid;
+      }
+      .livebody .pane .loginner {
+        max-width: 100%;
+      }
+      .livebody.pin-open .pane .loginner {
+        padding: 12px 15px;
+      }
+      .livebody.pin-open .phase .now,
+      .livebody.pin-open .phase .divider {
+        display: none;
+      }
+      .livebody.pin-open .mainbar .rolehead .name {
+        display: block;
+      }
+      .livebody.pin-open .mainbar .meta time,
+      .livebody.pin-open .mainbar .rolehead .icon {
+        display: none;
+      }
+      .livebody.pin-open .mainbar .meta {
+        gap: 6px;
+      }
+      .livebody.pin-open .mainbar .rolehead h3 {
+        font-size: 14px;
+      }
+      .livebody.pin-open .mainbar .rolehead .model {
+        font-size: 11px;
+      }
+      .livebody.pin-open .mainbar .rolehead .role-action {
+        font-size: 12px;
+      }
+      .livebody.pin-open .mainbar .rolehead .role-action svg {
+        display: none;
+      }
+      .livebody.pin-open .mainbar .globaldesk .routeband {
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      .livebody.pin-open .mainbar .routeband .divider {
+        display: none;
+      }
+      .livebody.pin-open .mainbar .flight {
+        width: 20px;
+      }
+      .livebody.pin-open .mainbar .phase h2 {
+        font-size: 16px;
+      }
+      .livebody.pin-open .mainbar .phase .badge {
+        display: none;
+      }
+      .livebody.pin-open .mainbar .phase .initial {
+        display: none;
+      }
+      .livebody .single .pane .loginner {
+        max-width: 900px;
+      }
+      @media (min-height: 880px) and (min-width: 1080px) {
+        .livebody:not(.pin-open) .stack .extra:not(.first) {
+          display: grid;
+        }
+        .livebody:not(.pin-open) .stack .logentry + .logentry {
+          margin-top: 11px;
+        }
+      }
+      @media (max-height: 785px) {
+        .livebody .phase {
+          padding-block: 8px;
+        }
+        .livebody .pane .rolehead {
+          padding-block: 6px;
+        }
+        .livebody .pane .loginner {
+          padding-block: 9px;
+        }
+        .livebody .stack .extra.first {
+          display: none;
+        }
+        .livebody .stack .pane .logentry + .logentry {
+          margin-top: 6px;
+        }
+        .globaldesk .globalform {
+          padding-block: 6px;
+        }
+        .globaldesk .globalform .composefoot {
+          margin-top: 3px;
+        }
+        .routeband {
+          padding-block: 6px;
+          min-height: 35px;
+        }
+        .globaldesk {
+          margin-bottom: 9px;
+        }
+        .livebody .stack .logentry p {
+          font-size: 13px;
+        }
+        .livebody .phase p {
+          display: none;
+        }
+      }
+      @media (max-width: 1230px) {
+        .livebody.pin-open .flow {
+          width: 207px;
+        }
+        .livebody.pin-open .flow .stage {
+          grid-template-columns: 21px 1fr;
+          gap: 7px;
+        }
+        .livebody.pin-open .flow .stage time {
+          display: none;
+        }
+        .livebody.pin-open .mainbar .delivery {
+          order: 3;
+          width: 100%;
+        }
+        .livebody.pin-open .rolehead .meta .badge {
+          display: none;
+        }
+        .livebody.pin-open .phase .initial {
+          display: none;
+        }
+        .livebody.pin-open .mainbar .phase {
+          padding-inline: 13px;
+        }
+        .livebody.pin-open .mainbar .rolehead .role-action {
+          font-size: 0;
+        }
+        .livebody.pin-open .mainbar .rolehead .role-action svg {
+          display: block;
+        }
+        .livebody .side .rolehead .role-action {
+          font-size: 0;
+          gap: 0;
+        }
+        .livebody .side .rolehead .role-action svg {
+          display: block;
+        }
+        .livebody .side .rolehead .badge {
+          display: none;
+        }
+        .livebody .phase .initial {
+          display: none;
+        }
+        .livebody .globalform .composefoot .examples {
+          gap: 4px;
+        }
+      }
+      @media (max-width: 1000px) {
+        .livebody .phase .now,
+        .livebody .phase .divider {
+          display: none;
+        }
+        .livebody .phase {
+          gap: 7px;
+        }
+        .livebody .phase h2 {
+          font-size: 15px;
+        }
+        .livebody .phase .row {
+          gap: 6px;
+        }
+        .livebody .phase .badge {
+          display: none;
+        }
+        .routeband {
+          flex-wrap: wrap;
+          gap: 7px;
+        }
+        .routeband .delivery {
+          order: 3;
+          width: 100%;
+        }
+        .routeband .divider {
+          display: none;
+        }
+        .globaldesk .globalform .composefoot .examples button {
+          font-size: 11.5px;
+        }
+        .manual {
+          width: 345px;
+        }
+        .livebody.pin-open .flow {
+          display: none;
+        }
+        .livebody.pin-open .flow.open {
+          display: flex;
+        }
+        .livebody .phase .mobileflow {
+          display: flex;
+        }
+        .livebody.pin-open .mainbar .globalform .composefoot .examples {
+          display: none;
+        }
+      }
+      @media (max-width: 820px) {
+        .livebody .flow {
+          width: 275px;
+        }
+        .livebody .phase .mobileflow {
+          display: none;
+        }
+        .livebody .globaldesk {
+          margin: 0 10px 10px;
+        }
+        .livebody .canvas {
+          padding-inline: 10px;
+        }
+        .livebody .phase {
+          padding: 10px 12px;
+        }
+        .livebody .flow.open {
+          z-index: 6;
+        }
+        .manual,
+        .manual.wide {
+          width: min(100%, 440px);
+          position: absolute;
+          right: 0;
+          top: 58px;
+          bottom: 0;
+          z-index: 5;
+          box-shadow: -4px 0 28px #14234524;
+        }
+        .manual .pintabs {
+          padding-block: 5px;
+        }
+        .livebody .stage-nav {
+          gap: 4px;
+        }
+        .livebody .mainbtn {
+          font-size: 12px;
+        }
+        .livebody .phase p {
+          display: none;
+        }
+        .livebody .stage-nav .icon {
+          display: flex;
+        }
+        .livebody .globalform .examples {
+          gap: 4px;
+        }
+        .livebody .globalform .examples button {
+          padding-inline: 7px;
+        }
+        .livebody .stage-nav .icon {
+          width: 27px;
+          height: 28px;
+        }
+        .livebody .side .badge,
+        .livebody .side .rolehead .model {
+          display: none;
+        }
+      }
+      @media (max-width: 625px) {
+        .livebody .stage-nav .mainbtn {
+          font-size: 11.5px;
+          padding-inline: 7px;
+        }
+        .livebody .stage-nav .mainbtn svg {
+          display: none;
+        }
+        .livebody .phase h2 {
+          font-size: 14px;
+        }
+        .livebody .mainbar .rolehead .name {
+          display: block;
+        }
+        .livebody .mainbar .rolehead .name h3 {
+          font-size: 13px;
+        }
+        .livebody .mainbar .rolehead .meta time,
+        .livebody .mainbar .rolehead .badge,
+        .livebody .mainbar .rolehead .icon {
+          display: none;
+        }
+        .livebody .mainbar .rolehead .role-action {
+          font-size: 0;
+          gap: 0;
+        }
+        .livebody .mainbar .rolehead .role-action svg {
+          display: block;
+        }
+        .livebody .mainbar .side .rolehead .role-action {
+          padding: 4px 5px;
+        }
+        .livebody .mainbar .side .rolehead .name h3 {
+          font-size: 12px;
+        }
+        .livebody .mainbar .rolehead {
+          gap: 6px;
+          padding: 7px 10px;
+        }
+        .livebody .pane .loginner {
+          padding: 10px 12px;
+        }
+        .livebody .globalform .composefoot .examples button {
+          font-size: 11px;
+          padding: 5px 6px;
+        }
+        .livebody .globalform .composefoot .send {
+          font-size: 12px;
+          padding-inline: 9px;
+        }
+        .globaldesk .globalform {
+          padding: 7px 10px 9px;
+        }
+        .routeband {
+          padding: 7px 10px;
+        }
+        .delivery {
+          gap: 5px;
+          font-size: 11.5px;
+        }
+        .delivery .flight {
+          width: 19px;
+        }
+        .delivery .waypoint .avatar {
+          width: 18px;
+          height: 18px;
+        }
+        .livebody .phase .initial,
+        .delivery .waypoint .ghost,
+        .livebody .examples svg {
+          display: none;
+        }
+        .livebody .mainbar .meta {
+          gap: 3px;
+        }
+        .livebody .side .rolehead .avatar {
+          display: none;
+        }
+        .livebody .side .rolehead .meta {
+          display: flex;
+        }
+        .livebody .current-event {
+          padding: 6px 10px;
+        }
+        .current-event .reason span {
+          white-space: normal;
+          line-height: 1.4;
+        }
+        .current-event .reason button {
+          display: none;
+        }
+        .livebody .phase .row {
+          min-width: 0;
+        }
+        .livebody .phase .row h2 {
+          white-space: nowrap;
+        }
+        .livebody .phase .mainbtn .btnlead {
+          display: none;
+        }
+        .livebody .phase .mainbtn {
+          font-size: 11px;
+        }
+        .livebody .mainbar .logentry p {
+          font-size: 13px;
+        }
+        .livebody .mainbar .stack .extra.first {
+          display: none;
+        }
+        .livebody .manual .stack .extra.first {
+          display: none;
+        }
+        .livebody .pane .logentry + .logentry {
+          margin-top: 7px;
+        }
+        .livebody .phase {
+          padding-inline: 10px;
+        }
+        .livebody .stage-nav .icon {
+          display: none;
+        }
+        .livebody .stage-nav .icon.history-icon {
+          display: flex;
+        }
+        .livebody .stage-nav .mainbtn {
+          height: 29px;
+        }
+      }
+      .livebody .task h1 {
+        overflow-wrap: anywhere;
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+      .livebody .fresh {
+        background: var(--selected);
+        color: var(--primary);
+        border-color: transparent;
+      }
+      .start-inner > .avatar {
+        width: 40px;
+        height: 40px;
+        margin: 0 0 15px;
+        font-size: 18px;
+      }
+      .starter {
+        height: 100%;
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 15px;
+      }
+      .start-inner {
+        margin: auto;
+        width: min(100%, 580px);
+      }
+      .start-inner h2 {
+        font-size: 24px;
+        letter-spacing: -0.6px;
+        margin: 0 0 7px;
+      }
+      .start-inner p {
+        color: var(--text);
+        font-size: 14px;
+        margin: 0 0 20px;
+      }
+      .start-inner small {
+        display: block;
+        margin-top: 14px;
+        color: var(--muted);
+      }
+      .start-list {
+        display: grid;
+        gap: 10px;
+      }
+      .start-list button {
+        display: flex;
+        text-align: left;
+        white-space: normal;
+        justify-content: flex-start;
+        gap: 13px;
+        padding: 14px 16px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--paper);
+        box-shadow: var(--shadow);
+        color: var(--primary);
+      }
+      .start-list button:hover {
+        border-color: var(--primary);
+      }
+      .start-list button span {
+        display: block;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .start-list button b {
+        font-weight: 600;
+        color: var(--ink);
+        font-size: 14px;
+      }
+      .start-list button svg:last-child {
+        margin-left: auto;
+        color: var(--muted);
+      }
+      .livebody .stage-nav {
+        gap: 6px;
+      }
+      .livebody .mainbar .globalform .examples button {
+        display: flex;
+      }
+      @media (max-width: 625px) {
+        .starter {
+          padding: 7px;
+        }
+        .start-inner h2 {
+          font-size: 18px;
+        }
+        .start-inner p {
+          font-size: 12px;
+          margin: 0 0 10px;
+        }
+        .start-list button {
+          padding: 8px;
+          gap: 8px;
+        }
+        .start-inner > .avatar {
+          margin: 0 0 8px;
+        }
+        .start-list button span {
+          font-size: 12px;
+        }
+        .livebody .stage-nav .icon.history-icon {
+          display: none;
+        }
+        .globaldesk .globalform .composefoot .examples {
+          gap: 2px;
+        }
+        .livebody .globalform .composefoot .send {
+          padding-inline: 7px;
+        }
+        .livebody .globalform .composefoot .examples button {
+          padding-inline: 4px;
+        }
+        .livebody .mainbar .routeband {
+          gap: 5px;
+        }
+        .livebody .mainbar .flight {
+          width: 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *:after,
+        *:before {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+      .start-inner > .avatar {
+        background: var(--selected);
+        color: var(--primary);
+        border-radius: 12px;
+      }
+      .livebody .mainbar .phase .fresh:disabled {
+        opacity: 0.6;
+      }
+      /* Matching role colors tie each step, transcript and recipient together. */
+      :root {
+        --canvas: #f4f6fa;
+        --ink: #172033;
+        --text: #384559;
+        --rail: #fafbfd;
+        --line: #e0e5ed;
+        --soft: #edf0f5;
+        --selected: #e9eeff;
+        --primary: #354fc4;
+        --blue: #165fad;
+        --purple: #7046b8;
+        --green: #08725b;
+        --shadow: 0 1px 2px #1d2c4b05, 0 3px 10px #1d2c4b03;
+      }
+      :root[data-theme="dark"] {
+        --canvas: #14181f;
+        --ink: #f1f4f8;
+        --text: #d4dae5;
+        --rail: #191e27;
+        --line: #303946;
+        --soft: #28313c;
+        --selected: #263551;
+        --primary: #a9baff;
+        --blue: #93c3ff;
+        --purple: #cbb1ff;
+        --green: #84e3c5;
+        --shadow: none;
+      }
+      .bar {
+        background: var(--paper);
+      }
+      .brand .mark {
+        background: var(--ink);
+        color: var(--paper);
+      }
+      .bar .seg {
+        padding: 3px;
+        background: var(--canvas);
+        border: 1px solid var(--soft);
+      }
+      .bar .seg button[aria-pressed="true"] .tiny {
+        color: var(--primary);
+      }
+      .bar .demo {
+        border: 1px solid color-mix(in srgb, var(--amber) 12%, transparent);
+        font-weight: 550;
+      }
+      .livebody .task p {
+        line-height: 1.75;
+      }
+      .livebody .task .folder {
+        color: var(--muted);
+      }
+      .livebody .stagebuttons {
+        margin-inline: 12px;
+      }
+      .livebody .follow {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        color: var(--text);
+        box-shadow: var(--shadow);
+      }
+      .livebody .follow > svg {
+        color: var(--primary);
+      }
+      .livebody .station:not(.selected) .stage:disabled {
+        opacity: 0.78;
+      }
+      .livebody .station:before {
+        left: 20px;
+        border-color: var(--line);
+      }
+      .livebody .station.done:before {
+        border-color: color-mix(in srgb, var(--green) 55%, var(--paper));
+      }
+      .livebody .station.selected {
+        outline: 1px solid color-mix(in srgb, var(--primary) 10%, transparent);
+      }
+      .livebody .station.selected.pinned {
+        outline-color: var(--primary);
+      }
+      .livebody .station.selected .stage small {
+        color: var(--text);
+      }
+      .livebody .child .avatar {
+        background: var(--paper);
+        box-shadow: var(--shadow);
+      }
+      .livebody .child button {
+        gap: 8px;
+      }
+      .livebody .child button .dot {
+        width: 5px;
+        height: 5px;
+      }
+      .livebody .child button .ra ~ .dot {
+        background: var(--blue);
+      }
+      .livebody .child button .rb ~ .dot {
+        background: var(--purple);
+      }
+      .livebody .stage-nav .history-icon {
+        display: none;
+      }
+      .livebody .mainbar .phase h2 {
+        order: -1;
+      }
+      .livebody .mainbar .initial {
+        order: -1;
+      }
+      .livebody .mainbar .now {
+        order: 2;
+        color: var(--green);
+        font-size: 12px;
+        gap: 7px;
+      }
+      .livebody .mainbar .phase .divider {
+        height: 13px;
+      }
+      .livebody .mainbtn.fresh {
+        background: var(--paper);
+        color: var(--primary);
+        border: 1px solid color-mix(in srgb, var(--primary) 28%, var(--line));
+      }
+      .livebody .mainbtn.fresh:hover {
+        background: var(--selected);
+      }
+      .livebody .mainbtn:hover {
+        color: var(--primary);
+        border-color: var(--primary);
+      }
+      .livebody .mainbar .pane .rolehead {
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--bg) 44%, var(--paper)),
+          var(--paper) 52%
+        );
+        border-bottom: 1px solid var(--soft);
+      }
+      .livebody .mainbar .role-action {
+        background: var(--paper);
+        border: 1px solid color-mix(in srgb, var(--tone) 23%, var(--line));
+        color: var(--tone);
+      }
+      .livebody .mainbar .role-action:hover {
+        background: var(--bg);
+        border-color: var(--tone);
+      }
+      .livebody .pane .badge:not(.muted) {
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .livebody .pane .inflight {
+        font-size: 12.5px;
+      }
+      .livebody .pane .spinner {
+        height: 14px;
+        width: 14px;
+      }
+      .livebody .pane .tool code {
+        border: none;
+        background: var(--canvas);
+        border-radius: 4px;
+        padding: 1px 6px;
+        color: var(--text);
+      }
+      .livebody .pane .tool summary:hover {
+        color: var(--tone);
+      }
+      .livebody .pane .logentry:not(.inflight) > svg {
+        opacity: 0.83;
+      }
+      .livebody .pane .logentry.inflight {
+        font-weight: 490;
+      }
+      .livebody .pane .log .routed {
+        background: var(--bg);
+        color: var(--tone);
+        line-height: 1.65;
+      }
+      .livebody .pane .log .routed span {
+        color: var(--ink);
+        overflow-wrap: anywhere;
+      }
+      .livebody .globaldesk {
+        border: 1px solid color-mix(in srgb, var(--primary) 13%, var(--line));
+        box-shadow: 0 2px 12px #1b285407;
+      }
+      .livebody .globaldesk:focus-within {
+        border-color: color-mix(in srgb, var(--primary) 65%, var(--line));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 8%, transparent);
+      }
+      .livebody .routeband {
+        background: var(--paper);
+        border-bottom-color: var(--soft);
+      }
+      .livebody .route-title {
+        font-weight: 620;
+      }
+      .livebody .delivery .waypoint .avatar {
+        display: none;
+      }
+      .livebody .delivery .waypoint:first-child {
+        color: var(--text);
+      }
+      .livebody .delivery .waypoint:nth-child(3) {
+        padding: 3px 7px;
+        border-radius: 5px;
+        background: var(--selected);
+        color: var(--primary);
+      }
+      .livebody .delivery .waypoint:not(:first-child).done:last-child {
+        color: var(--green);
+      }
+      .livebody .globalform .examples button {
+        background: var(--rail);
+        border: 1px solid var(--line);
+        color: var(--text);
+      }
+      .livebody .globalform .examples button:hover {
+        background: var(--selected);
+        border-color: var(--selected);
+        color: var(--primary);
+      }
+      .livebody .globalform .send:not(:disabled):hover {
+        filter: brightness(1.12);
+      }
+      .livebody .globalform:focus-within {
+        box-shadow: none;
+      }
+      .livebody .current-event {
+        background: color-mix(in srgb, var(--rail) 70%, var(--paper));
+        border-bottom-color: var(--soft);
+      }
+      .livebody .manual .target {
+        border-radius: 10px;
+        background: var(--rail);
+        box-shadow: none;
+      }
+      .livebody .manual .target:focus-within {
+        background: var(--paper);
+        border-color: var(--tone);
+      }
+      .livebody .manual .target .send:not(:disabled) {
+        background: var(--tone);
+      }
+      .livebody .manual .drawer-head {
+        background: var(--rail);
+      }
+      .livebody .relay-note {
+        justify-content: center;
+      }
+      .livebody .start-list button {
+        transition:
+          background 0.16s,
+          border-color 0.16s,
+          box-shadow 0.16s;
+      }
+      .livebody .start-list button:hover {
+        background: var(--paper);
+        box-shadow: 0 3px 12px #1225630a;
+      }
+      .livebody .start-list button > svg:first-child {
+        width: 33px;
+        height: 33px;
+        padding: 8px;
+        border-radius: 9px;
+        background: var(--selected);
+      }
+      .livebody .start-list button:nth-child(2) > svg:first-child {
+        background: var(--greenbg);
+        color: var(--green);
+      }
+      .livebody .start-list button:nth-child(3) > svg:first-child {
+        background: var(--purplebg);
+        color: var(--purple);
+      }
+      .livebody .start-list button b {
+        display: block;
+        margin-bottom: 2px;
+      }
+      .livebody .start-inner > .avatar {
+        height: auto;
+        width: auto;
+        display: flex;
+        justify-content: flex-start;
+        gap: 7px;
+        background: none;
+        font-size: 13px;
+        color: var(--primary);
+        font-weight: 570;
+      }
+      .livebody .starter .start-inner h2 {
+        letter-spacing: -0.35px;
+      }
+      .livebody .manual .drawer-head h2 {
+        font-weight: 600;
+      }
+      .livebody .mainbar .rolehead .name h3 {
+        letter-spacing: 0;
+      }
+      .livebody .pane .logentry p b {
+        font-weight: 620;
+      }
+      .livebody .globalform .examples .hint {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--muted);
+        margin-right: 3px;
+      }
+      .livebody .phase .mainbtn .btnlead {
+        margin-right: -3px;
+      }
+      .livebody .globalform .tip {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 11.5px;
+        font-weight: 400;
+        margin-right: 6px;
+      }
+      .livebody .globalform .tip + .send {
+        margin-left: 0;
+      }
+      .livebody .flow .follow .dot {
+        display: none;
+      }
+      .livebody .flow .follow .followmark {
+        margin-left: auto;
+        color: var(--green);
+        font-size: 11.5px;
+        font-weight: 500;
+      }
+      .livebody .mainbar .stack .loginner {
+        margin-inline: 0;
+      }
+      @media (min-width: 1001px) {
+        .livebody .mainbar .phase {
+          padding-inline: 22px;
+        }
+        .livebody .mainbar .canvas {
+          padding-inline: 19px;
+          padding-bottom: 14px;
+        }
+        .livebody .mainbar .globaldesk {
+          margin-inline: 19px;
+        }
+        .livebody .pane .rolehead {
+          padding-inline: 17px;
+        }
+        .livebody .mainbar .pane .loginner {
+          padding-inline: 20px;
+        }
+        .livebody .pane .rolehead .model {
+          font-size: 12px;
+        }
+        .livebody .flow .task {
+          padding-inline: 21px;
+        }
+        .livebody .globalform {
+          padding-block: 11px 13px;
+        }
+      }
+      @media (min-width: 1260px) and (min-height: 850px) {
+        .livebody .mainbar .phase {
+          padding-block: 16px;
+        }
+        .livebody .mainbar .pane .rolehead {
+          padding-block: 12px;
+        }
+        .livebody:not(.pin-open) .mainbar .stack .logentry + .logentry {
+          margin-top: 13px;
+        }
+        .livebody .globalform textarea {
+          font-size: 15px;
+        }
+        .livebody .mainbar .phase h2 {
+          font-size: 18px;
+        }
+      }
+      @media (max-width: 1100px) {
+        .livebody .globalform .tip,
+        .livebody .globalform .examples .hint {
+          display: none;
+        }
+        .livebody .globalform .tip + .send {
+          margin-left: auto;
+        }
+      }
+      .livebody.pin-open .globalform .tip,
+      .livebody.pin-open .examples .hint {
+        display: none;
+      }
+      .livebody.pin-open .globalform .tip + .send {
+        margin-left: auto;
+      }
+      @media (max-width: 500px) {
+        .livebody .mainbar .globalform .composefoot .send {
+          font-size: 11px;
+        }
+        .livebody .start-list button > svg:first-child {
+          width: 27px;
+          height: 27px;
+          padding: 6px;
+        }
+        .livebody .delivery .flight {
+          width: 21px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .livebody .start-list button {
+          transition: none;
+        }
+      }
+      .livebody .fresh[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="shell"></div>
+    <script>
+      const icons = {
+        X: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+        PanelLeft:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M9 3v18"></path></svg>',
+        Rows2:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M3 12h18"></path></svg>',
+        Columns2:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"></rect><path d="M12 3v18"></path></svg>',
+        Folder:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>',
+        Check:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"></path></svg>',
+        ChevronRight:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>',
+        ChevronLeft:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>',
+        ArrowUp:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg>',
+        ArrowRight:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>',
+        MessageSquare:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg>',
+        FileCode2:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12.15V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2h-3.35"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="m5 16-3 3 3 3"></path><path d="m9 22 3-3-3-3"></path></svg>',
+        Terminal:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19h8"></path><path d="m4 17 6-6-6-6"></path></svg>',
+        Maximize2:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg>',
+        Minimize2:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m14 10 7-7"></path><path d="M20 10h-6V4"></path><path d="m3 21 7-7"></path><path d="M4 14h6v6"></path></svg>',
+        ClipboardCheck:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><path d="m9 14 2 2 4-4"></path></svg>',
+        CircleCheck:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>',
+        Moon: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"></path></svg>',
+        Sun: '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>',
+        RotateCcw:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>',
+        Workflow:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><rect width="8" height="8" x="3" y="3" rx="2"></rect><path d="M7 11v4a2 2 0 0 0 2 2h4"></path><rect width="8" height="8" x="13" y="13" rx="2"></rect></svg>',
+        Route:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"></circle><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"></path><circle cx="18" cy="5" r="3"></circle></svg>',
+        ShieldCheck:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg>',
+        CheckCheck:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"></path><path d="m22 10-7.5 7.5L13 16"></path></svg>',
+        PencilLine:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 21h8"></path><path d="m15 5 4 4"></path><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path></svg>',
+        CornerDownRight:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 10 5 5-5 5"></path><path d="M4 4v7a4 4 0 0 0 4 4h12"></path></svg>',
+        MessagesSquare:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path><path d="M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1"></path></svg>',
+        FileSearch:
+          '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><circle cx="11.5" cy="14.5" r="2.5"></circle><path d="M13.3 16.3 15 18"></path></svg>',
+      };
+      const I = (k) => icons[k] || "";
+      const escapeText = (t) =>
+        t
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const roles = {
+        A: {
+          label: "评审 A",
+          mark: "A",
+          tone: "ra",
+          model: "GPT-6.3-Astra · xhigh",
+          title: "需求与实现",
+          time: "00:42",
+          hint: "正在核对重试逻辑",
+          placeholder: "例如，重点检查超时后重复提交的情况",
+          rows: [
+            [
+              "FileSearch",
+              "扫描了任务入口与提交逻辑",
+              "ChatComposer.tsx",
+              "检查提交中、失败和重试三个分支。\n草稿已有请求标识，可用于同一任务的幂等重试。",
+              "first",
+            ],
+            [
+              "FileCode2",
+              "已读取",
+              "dual-review.ts",
+              "读取审批、派工和验收分支。\n当任一终审意见为 FIX 时，旧逻辑会重新进入方案阶段。",
+            ],
+            [
+              "text",
+              "<b>已定位重复派工的原因。</b> 旧版在任一评审要求修改时都会重建方案。建议保留两份独立意见，由主审决定唯一的执行方案。",
+            ],
+            [
+              "text",
+              "<b>需要保留的行为</b><br>同一草稿重试应沿用原任务编号。用户主动修改目标时，才创建新任务。",
+              "extra",
+            ],
+            ["busy", "正在核对相同草稿重试时的任务编号…"],
+          ],
+        },
+        B: {
+          label: "评审 B",
+          mark: "B",
+          tone: "rb",
+          model: "Gemini Neon · xhigh",
+          title: "反例与回归",
+          time: "00:38",
+          hint: "正在检查失败路径",
+          placeholder: "例如，增加一个评审超时的反例",
+          rows: [
+            [
+              "FileSearch",
+              "已检查历史用例",
+              "replay.mjs",
+              "确认旧用例覆盖互评、双签和多轮返工。",
+              "first",
+            ],
+            [
+              "Terminal",
+              "已运行旧版回放",
+              "node dual-review/replay.mjs",
+              "旧逻辑复现\n执行者收到 3 次派工\n角色共调用 40 次\n最后仍未通过验收",
+            ],
+            [
+              "text",
+              "<b>已复现同一问题反复退回。</b> 在 B 始终保留异议的用例中，执行者被派工 3 次。建议用例直接断言「最多派工一次」。",
+            ],
+            [
+              "text",
+              "<b>还需覆盖的边界</b><br>主审给出暂停决定时，执行者和文档书写者都不应启动。",
+              "extra",
+            ],
+            ["busy", "正在检查意见缺失和证据不足时的停止条件…"],
+          ],
+        },
+        lead: {
+          label: "主审",
+          mark: "主",
+          tone: "rl",
+          model: "GPT-6.2-Sol · xhigh",
+          time: "00:19",
+          placeholder: "补充取舍原则或验收要求",
+        },
+        worker: {
+          label: "执行者",
+          mark: "W",
+          tone: "rw",
+          model: "GPT-6.2-Sol · xhigh",
+          time: "01:24",
+          placeholder: "给执行者补充约束，或调整当前步骤",
+        },
+      };
+      const steps = [
+        {
+          name: "需求分流",
+          sub: "主审识别任务类型",
+          desc: "确认任务范围，决定是否需要两位评审参与。",
+          time: "00:05",
+          ids: ["lead"],
+          next: "独立评审",
+          rows: [
+            [
+              "text",
+              "<b>原始任务</b><br>避免双向评审反复循环。A、B 各给一次意见，由主审决定最终结论和方案。",
+            ],
+            ["Route", "已分流到双审协作", "方案评审", "需要改动执行逻辑，并验证现有项目的兼容性。"],
+            [
+              "text",
+              "<b>本次分工</b><br>评审 A 查需求覆盖与实现，评审 B 查异常路径和回归。两份意见交由同一位主审处理。",
+            ],
+            ["text", "本次没有飞书写作需求，文档书写者不参与。"],
+          ],
+        },
+        {
+          name: "独立评审",
+          sub: "两位评审并行处理",
+          desc: "两份意见独立提交，交给主审定案。",
+          time: "00:42",
+          ids: ["A", "B"],
+          next: "主审定案",
+        },
+        {
+          name: "主审定案",
+          sub: "汇总意见，选定方案",
+          desc: "主审对两份意见做取舍，给出一份执行方案。",
+          time: "00:19",
+          ids: ["lead"],
+          next: "查看执行",
+          rows: [
+            [
+              "MessagesSquare",
+              "已收到两份意见",
+              "评审 A + 评审 B",
+              "评审 A 建议保留原请求编号。\n评审 B 建议移除自动返工，并对未通过的结果说明缺口。",
+            ],
+            [
+              "text",
+              "<b>主审决定</b><br>采纳 A 的单次派工方案和 B 的失败保护建议。保留人工确认选项，但取消互评、双签和自动重审。",
+            ],
+            [
+              "text",
+              "<b>交给执行者的方案</b><br>1. 保留一次并行评审，把两份意见交给主审。<br>2. 只有主审明确通过才能派工，执行者只接收一次任务。<br>3. 补充意见冲突、检查失败、旧预设迁移三个用例。",
+            ],
+            ["busy", "正在整理执行范围和验收条件…"],
+          ],
+        },
+        {
+          name: "Worker 执行",
+          sub: "按主审方案执行一次",
+          desc: "小调整沿用原执行会话。新目标交给主审重新规划。",
+          time: "01:24",
+          ids: ["worker"],
+          next: "查看核对",
+          rows: [
+            [
+              "ClipboardCheck",
+              "已接收主审方案",
+              "3 项任务",
+              "修改流程分支，迁移预设，验证一次派工。",
+            ],
+            [
+              "text",
+              "已将多轮互评替换为一次独立评审。<b>主审选择暂缓时，工作流会在执行前停止。</b>",
+            ],
+            [
+              "PencilLine",
+              "已修改",
+              "dual-review.ts",
+              "新增主审的执行、仅方案和暂停三种决定。\n保留历史工作流的步骤顺序，避免影响旧任务回放。",
+            ],
+            [
+              "PencilLine",
+              "已修改",
+              "dualReviewRoles.ts",
+              "更新旧预设的读取方式。\n保留角色、模型和独立权限，忽略旧轮数。",
+            ],
+            [
+              "text",
+              "接下来用原先会重复派工的输入做回归，核对每位评审的调用次数，以及失败后是否有新任务。",
+            ],
+            [
+              "Terminal",
+              "执行测试",
+              "node dual-review/replay.mjs",
+              "✓ A 和 B 各给一次独立意见\n✓ 主审决定暂停时没有派工\n✓ 旧预设中的轮数不再触发重审",
+            ],
+            ["busy", "正在核对旧任务的回放记录…"],
+          ],
+        },
+        {
+          name: "结果核对",
+          sub: "主审核对执行证据",
+          desc: "核对原定验收条件，给出最终结果，不再发起新一轮评审。",
+          time: "00:12",
+          ids: ["lead"],
+          next: "重新演示",
+          rows: [
+            [
+              "ClipboardCheck",
+              "已读取执行记录",
+              "1 次派工",
+              "评审 A × 1\n评审 B × 1\n主审定案 × 1\n执行者派工 × 1",
+            ],
+            [
+              "text",
+              "<b>验证通过</b><br>在两位评审意见不一致的情况下，主审仍可根据证据选择方案。执行后不再回到评审阶段。",
+            ],
+            [
+              "text",
+              "<b>验收证据</b><br>✓ 两位评审各执行一次，没有互评或补签。<br>✓ 旧预设即使保留 5 轮上限，也只派工一次。<br>✓ 独立验证失败时，任务停止并保留缺口。",
+            ],
+            [
+              "text",
+              "<b>范围</b><br>这里只演示界面。当前页面没有连接工作流服务，也不会触发模型调用。",
+            ],
+          ],
+        },
+      ];
+      const qs = new URLSearchParams(location.search),
+        app = document.querySelector("#shell");
+      function entry(row, j, id) {
+        const [type, text, tag, detail, extra] = row;
+        if (type === "text")
+          return (
+            '<div class="logentry ' +
+            (tag || "") +
+            '">' +
+            I("MessageSquare") +
+            "<p>" +
+            text +
+            "</p></div>"
+          );
+        if (type === "busy")
+          return (
+            '<div class="logentry inflight"><span class="spinner"></span><span>' +
+            text +
+            "</span></div>"
+          );
+        const k = id + "-" + j;
+        return (
+          '<div class="logentry ' +
+          (extra ? "extra first" : "") +
+          '">' +
+          I(type) +
+          '<details class="tool" data-tool="' +
+          k +
+          '" ' +
+          (expanded.has(k) ? "open" : "") +
+          "><summary>" +
+          text +
+          " <code>" +
+          tag +
+          "</code>" +
+          I("ChevronRight") +
+          "</summary><pre>" +
+          escapeText(detail) +
+          "</pre></details></div>"
+        );
+      }
+      function message(text, id) {
+        return (
+          '<div class="sender">' +
+          escapeText(text) +
+          '</div><div class="replyhint">' +
+          I("CheckCheck") +
+          "仅模拟发给" +
+          roles[id].label +
+          "，不改变工作流</div>"
+        );
+      }
+      const labels = [
+        ["stack", "Rows2", "A", "上下双栏"],
+        ["side", "Columns2", "B", "左右并排"],
+        ["focus", "PanelLeft", "C", "单角色聚焦"],
+      ];
+      const drafts = new Map(),
+        sent = new Map(),
+        positions = new Map(),
+        expanded = new Set(),
+        splits = { stack: 50, side: 50, drawer: 50 };
+      let layout = labels.some((l) => l[0] === qs.get("layout")) ? qs.get("layout") : "stack";
+      let mobile = false,
+        dark = qs.get("theme") === "dark",
+        selectedRole = "A",
+        pin = null,
+        wide = false,
+        history = false,
+        workflowDraft = "",
+        updates = [],
+        revision = 1,
+        timer = 0,
+        tick = 0;
+      const examples = {
+        question: "现在到哪一步了？",
+        explain: "双审里主审负责什么？",
+        simple: "帮我把 README 第一行的错别字改一下。",
+        complex: "修复工作流重复派工，A 和 B 各评一次，由主审定案并验证。",
+        minor: "最后只列三条结论，附上测试命令。",
+        major: "新增移动端适配，验收时也要检查手机窄屏。",
+      };
+      let stage = Math.min(4, Math.max(0, Number.parseInt(qs.get("stage") ?? "1", 10) || 0));
+      let fresh = qs.get("new") === "1",
+        task = fresh ? "" : "修复工作流重复派工",
+        kinds = new Map([[1, "full"]]);
+      if (fresh) stage = 0;
+      const empty = () => fresh && stage === 0;
+      const quick = (v = revision) => kinds.get(v) === "minor";
+      const sample = (v) =>
+        (!fresh && v === 1) || updates.some((u) => u.version === v && u.text === examples.complex);
+      function altRows(n, id, v) {
+        const job = updates.find((u) => u.version === v && ["full", "minor"].includes(u.kind));
+        if (n === 0 && job)
+          return [
+            ["text", "<b>收到的要求</b><br>" + escapeText(job.text)],
+            ["text", "<b>主审判断</b><br>" + job.reason],
+          ];
+        if (quick(v)) {
+          if (n === 4)
+            return [
+              ["text", "<b>执行者已回应</b><br>本次只调用了主审和执行者，未启动 A、B 评审。"],
+            ];
+          return [
+            ["text", "<b>直接执行</b><br>这是范围明确的单项任务，跳过方案评审与定案。"],
+            ...(job?.text === examples.simple
+              ? [["FileCode2", "正在核对", "README.md", "只检查首行的拼写，保留原文的其他内容。"]]
+              : []),
+            ["busy", "正在处理并记录核验结果…"],
+          ];
+        }
+        if (sample(v)) return null;
+        if (n === 1)
+          return [
+            [
+              "text",
+              id === "A"
+                ? "<b>需求与实现</b><br>对照最新要求，核对需要修改的范围、现有实现和验收步骤。"
+                : "<b>反例与回归</b><br>检查新要求会影响哪些旧行为，以及哪些场景需要补充验证。",
+            ],
+            ["busy", id === "A" ? "正在整理实施建议…" : "正在核对风险和边界…"],
+          ];
+        if (n === 2)
+          return [
+            [
+              "text",
+              "<b>汇总两份独立意见</b><br>采用 A 的实施建议和 B 的回归范围，按最新要求定案。",
+            ],
+            ["busy", "正在核对验收标准…"],
+          ];
+        if (n === 3)
+          return [
+            ["text", "<b>已收到主审方案</b><br>按本版的范围和验收条件执行，保留已有修改。"],
+            ["busy", "正在验证本次调整…"],
+          ];
+        return [["text", "<b>演示结束</b><br>主审已核对本版的材料，不再触发新一轮评审。"]];
+      }
+      function startView() {
+        const u = currentJob();
+        return (
+          '<div class="starter"><div class="start-inner"><div class="avatar">' +
+          I("Route") +
+          " 主审分流</div><h2>" +
+          (deciding()
+            ? "主审正在判断"
+            : u?.kind === "answer"
+              ? "主审直接回复"
+              : "先说说你要做什么") +
+          "</h2><p>" +
+          (u?.state === "answered"
+            ? escapeText(u.reply)
+            : "新任务和中途补充都先交给主审。选择一个例子，或直接在下方输入。") +
+          '</p><div class="start-list">' +
+          [
+            ["explain", "直接答疑", "MessageSquare"],
+            ["simple", "简单执行", "PencilLine"],
+            ["complex", "完整评审", "Workflow"],
+          ]
+            .map(
+              ([key, label, icon]) =>
+                '<button data-act="example-' +
+                key +
+                '">' +
+                I(icon) +
+                "<span><b>" +
+                label +
+                "</b><span>" +
+                examples[key] +
+                "</span></span>" +
+                I("ChevronRight") +
+                "</button>",
+            )
+            .join("") +
+          "</div><small>这里使用本地示例模拟判断。不会调用模型或修改项目。</small></div></div>"
+        );
+      }
+
+      const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const at = (v, n, id) => v + "-" + n + "-" + id;
+      function jump(n, id = "both", v = revision) {
+        pin = { n, id: n === 1 ? id : quick(v) && n === 4 ? "worker" : steps[n].ids[0], v };
+        wide = false;
+        mobile = false;
+      }
+      const currentJob = () => updates.at(-1);
+      const cursor = () => currentJob()?.state;
+      const deciding = () => ["queued", "deciding", "routing"].includes(cursor());
+      const destination = (u) =>
+        u?.kind === "answer"
+          ? "直接回复"
+          : u?.kind === "full"
+            ? "评审 A + B"
+            : u?.kind === "minor"
+              ? "Worker"
+              : u?.kind === "stop"
+                ? "停止派工"
+                : "等待判断";
+      const navStep = (n, role = "both", v = revision) => "pin-" + n + "-" + role + "-" + v;
+      function avatar(id) {
+        if (id === "self") return '<span class="avatar">我</span>';
+        return '<span class="avatar ' + roles[id].tone + '">' + roles[id].mark + "</span>";
+      }
+      function iconBtn(action, icon, title, cl = "") {
+        return (
+          '<button class="icon ' +
+          cl +
+          '" data-act="' +
+          action +
+          '" title="' +
+          title +
+          '" aria-label="' +
+          title +
+          '">' +
+          I(icon) +
+          "</button>"
+        );
+      }
+      function flow() {
+        const last = currentJob();
+        return (
+          '<aside class="flow ' +
+          (mobile ? "open" : "") +
+          '"><div class="flowbody"><div class="task"><div class="row"><span class="folder">' +
+          I("Folder") +
+          ' t3code</span><span class="push mono"># 042</span></div><h1>' +
+          escapeText(task || "新任务") +
+          "</h1><p>" +
+          (empty()
+            ? "主审先判断，再按需调用角色。"
+            : quick()
+              ? "简单任务直接交给 Worker。未调用评审 A、B。"
+              : "两人各评一次，主审定案。只有需求变化才重新规划。") +
+          "</p></div>" +
+          '<div class="stagebuttons"><button data-act="follow" class="follow">' +
+          I("MessagesSquare") +
+          '综合对话<span class="followmark">' +
+          (empty() ? "待输入" : stage === 4 || stopped ? "已结束" : "跟随中") +
+          "</span></button></div>" +
+          '<div class="flowtitle"><span>调用流程</span><span>第 ' +
+          revision +
+          ' 版</span></div><nav class="timeline" aria-label="点击阶段打开独立会话">' +
+          steps
+            .map((s, i) => {
+              if ((empty() && i > 0) || (quick() && [1, 2].includes(i))) return "";
+              if (quick() && i === 3) s = { ...s, sub: "直接执行，跳过双审" };
+              if (quick() && i === 4) s = { ...s, name: "执行结果", sub: "Worker 汇报结果" };
+              if (empty())
+                s = {
+                  ...s,
+                  sub: deciding()
+                    ? "主审正在判断"
+                    : last?.state === "answered"
+                      ? "主审已回复"
+                      : "等待首条消息",
+                  time: "",
+                };
+
+              const now = stage === i,
+                done = i < stage || (now && stage === 4),
+                future = i > stage || empty(),
+                pinned = pin?.n === i && pin.v === revision;
+              const received =
+                last?.version === revision &&
+                last?.state === "delivered" &&
+                ((i === 3 && last?.kind === "minor") || (i === 1 && last?.kind === "full"));
+              return (
+                '<section class="station ' +
+                (now ? "selected" : done ? "done" : "") +
+                (pinned ? " pinned" : "") +
+                (received ? " receiving" : "") +
+                '"><button class="stage" data-act="' +
+                navStep(i) +
+                '" ' +
+                (now ? 'aria-current="step"' : "") +
+                (future ? ' disabled title="此阶段还未开始"' : ' title="另开阶段对话"') +
+                '><span class="n">' +
+                (done ? I("Check") : quick() && i > 2 ? i - 1 : i + 1) +
+                "</span><span><strong>" +
+                s.name +
+                "</strong><small>" +
+                (received ? "已收到主审转交的要求" : s.sub) +
+                "</small></span>" +
+                (pinned ? I("PanelLeft") : now || done ? "<time>" + s.time + "</time>" : "") +
+                "</button>" +
+                (i === 1 && stage >= 1
+                  ? '<div class="child">' +
+                    s.ids
+                      .map(
+                        (id) =>
+                          '<button data-act="' +
+                          navStep(i, id) +
+                          '" class="' +
+                          (pinned && pin?.id === id ? "active" : "") +
+                          '">' +
+                          avatar(id) +
+                          roles[id].title +
+                          (now
+                            ? '<span class="dot"></span>'
+                            : '<span class="push">' + I("Check") + "</span>") +
+                          "</button>",
+                      )
+                      .join("") +
+                    "</div>"
+                  : "") +
+                "</section>"
+              );
+            })
+            .join("") +
+          '</nav></div><div class="flowfoot"><div><div class="row">' +
+          I("PanelLeft") +
+          "独立阶段对话</div><small>点击已开始的阶段单独查看。<br>综合对话继续跟随当前进度。</small></div></div></aside>"
+        );
+      }
+      function pathLine(u, animate = true) {
+        const state = u?.state ?? "idle",
+          waiting = state === "queued",
+          classifying = state === "deciding",
+          routing = state === "routing",
+          received = ["delivered", "ack", "pending", "stop"].includes(state),
+          done = ["delivered", "ack", "stop", "answered"].includes(state);
+        const node = (id, text, mode) =>
+          '<span class="waypoint ' +
+          mode +
+          '">' +
+          (id ? avatar(id) : I("Route")) +
+          "<strong>" +
+          text +
+          "</strong></span>";
+        const edge = (active, passed) =>
+          '<span aria-hidden="true" class="flight ' +
+          (active && animate ? "sending" : passed ? "done" : "") +
+          '"></span>';
+        return (
+          '<div aria-label="消息流向" class="delivery">' +
+          node("self", "你", u ? "done" : "") +
+          edge(waiting, !waiting && !!u) +
+          node(
+            "lead",
+            classifying ? "主审判断中" : "主审判断",
+            waiting || classifying ? "next" : u ? "done" : "next",
+          ) +
+          edge(routing, done) +
+          node(
+            u?.kind === "minor" ? "worker" : null,
+            !u ? "直接回复 / Worker / 双审" : waiting || classifying ? "等待分流" : destination(u),
+            done ? "done" : routing || received ? "next" : "",
+          ) +
+          "</div>"
+        );
+      }
+      function statusText(u) {
+        return {
+          queued: "已提交，等待主审",
+          deciding: "主审正在判断影响范围",
+          routing: u.kind === "answer" ? "正在组织回答" : "正在转交",
+          answered: "主审已回复",
+          superseded: "已由新要求替代",
+          pending: "待 Worker 启动时带入",
+          delivered: "已转交，等待回应",
+          ack: u.kind === "minor" ? "Worker 已回应" : "两位评审已收到",
+          stop: "已停止",
+        }[u.state];
+      }
+      function routingText(u) {
+        return u.state === "deciding" || u.state === "queued"
+          ? "正在核对目标和现有进度。"
+          : u.state === "answered"
+            ? escapeText(u.reply)
+            : u.reason;
+      }
+      function composer() {
+        const u = currentJob();
+        return (
+          '<section class="globaldesk" aria-label="综合对话"><div class="routeband"><div class="route-title">' +
+          I("MessagesSquare") +
+          '综合对话</div><span class="divider"></span>' +
+          pathLine(u) +
+          '<button class="chatlink" data-act="history">' +
+          (history
+            ? "返回实时进度"
+            : "对话记录" + (updates.length ? " (" + updates.length + ")" : "")) +
+          I("ChevronRight") +
+          "</button></div>" +
+          (u && !history
+            ? '<div class="current-event" role="status"><div class="rtext">你　' +
+              escapeText(u.text) +
+              '</div><div class="reason"><b>' +
+              statusText(u) +
+              "</b><span>" +
+              routingText(u) +
+              "</span>" +
+              (u.state === "delivered" || u.state === "ack"
+                ? '<button data-act="' +
+                  navStep(u.kind === "full" ? 1 : 3, "both", u.version) +
+                  '">查看接收方</button>'
+                : "") +
+              "</div></div>"
+            : "") +
+          '<form class="globalform" data-to="workflow"><textarea rows="1" maxlength="6000" aria-label="发给整个工作流" placeholder="询问进度、补充细节或调整目标…">' +
+          escapeText(workflowDraft) +
+          '</textarea><div class="composefoot"><div class="examples">' +
+          (empty()
+            ? '<button type="button" data-act="reset">查看双审示例</button>'
+            : '<span class="hint">试一试</span><button type="button" data-act="example-question">问进度</button><button type="button" data-act="example-minor">小调整</button><button type="button" data-act="example-major">改目标</button>') +
+          '</div><span class="tip">Shift + Enter 换行</span><button class="send" type="submit" ' +
+          (deciding() || !workflowDraft.trim() ? "disabled" : "") +
+          ' aria-label="模拟发送到工作流">发送给工作流' +
+          I("ArrowUp") +
+          "</button></div></form></section>"
+        );
+      }
+      function historyView() {
+        return (
+          '<div class="main-history"><div class="historyHead"><h3>综合对话记录</h3><button data-act="history">' +
+          I("ChevronLeft") +
+          '跟随当前阶段</button></div><div class="threads">' +
+          (fresh
+            ? ""
+            : '<div class="bubble"><div class="mine">A 和 B 各评一次，主审决定最终方案，避免重复派工。</div><div class="answer"><div class="row">' +
+              avatar("lead") +
+              " 主审判断 · 第 1 版</div><strong>制定方案并独立评审</strong><p>改动涉及实际执行流程，交给两位评审独立检查实现和风险。</p></div></div>") +
+          updates
+            .map(
+              (u) =>
+                '<div class="bubble"><div class="mine">' +
+                escapeText(u.text) +
+                '</div><div class="answer">' +
+                pathLine(u, false) +
+                "<strong>" +
+                statusText(u) +
+                "</strong><p>" +
+                routingText(u) +
+                "</p>" +
+                (u.state === "ack" || u.state === "delivered"
+                  ? '<button data-act="' +
+                    navStep(u.kind === "full" ? 1 : 3, "both", u.version) +
+                    '">打开第 ' +
+                    u.version +
+                    " 版接收会话 " +
+                    I("ChevronRight") +
+                    "</button>"
+                  : "") +
+                "</div></div>",
+            )
+            .join("") +
+          '<div class="suggest">这里只演示交互，不发送到任何模型。重置或刷新页面可清空记录。</div></div></div>'
+        );
+      }
+      function routed(n, id, v) {
+        const list = updates.filter(
+          (u) =>
+            u.version === v &&
+            ((u.kind === "full" && [1, 2, 3].includes(n)) || (u.kind === "minor" && n === 3)) &&
+            ["delivered", "ack"].includes(u.state),
+        );
+        return (
+          list
+            .map(
+              (u) =>
+                '<div class="routed">' +
+                I("Route") +
+                "<strong>主审转交</strong><span>" +
+                escapeText(u.text) +
+                "</span></div>",
+            )
+            .join("") +
+          (list.some((u) => u.state === "ack" && u.kind === "minor")
+            ? '<div class="logentry" style="margin-bottom:11px">' +
+              I("CheckCheck") +
+              "<p><b>执行者已确认收到</b>，开始处理。</p></div>"
+            : "")
+        );
+      }
+      function stepPane(id, n, v, manual = false) {
+        const spec = steps[n],
+          r = roles[quick(v) && n === 4 ? "worker" : id],
+          k = at(v, n, id),
+          dual = n === 1,
+          current = v === revision && stage === n && !stopped,
+          live = current && n < 4 && n > 0;
+        const rows = (altRows(n, id, v) || spec.rows || r.rows).filter(
+          (x) => x[0] !== "busy" || live,
+        );
+        const activeTag = live
+          ? '<span class="badge"><i class="dot"></i>进行中</span>'
+          : '<span class="badge muted">' +
+            (v !== revision ? "历史版本" : stopped && n === stage ? "已停止" : "已完成") +
+            "</span>";
+        const direct =
+          '<button class="role-action" data-act="' +
+          navStep(n, id, v) +
+          '" aria-label="单独打开' +
+          r.label +
+          '">' +
+          I("MessageSquare") +
+          "单独对话</button>";
+        const header =
+          '<div class="rolehead">' +
+          avatar(id) +
+          '<div class="name"><h3>' +
+          r.label +
+          (dual ? " · " + r.title : "") +
+          '</h3><span class="model">' +
+          r.model +
+          '</span></div><div class="meta">' +
+          activeTag +
+          "<time>" +
+          (dual ? r.time : spec.time) +
+          "</time>" +
+          (manual ? "" : direct) +
+          "</div></div>";
+        const input = manual
+          ? live
+            ? '<form class="target" data-to="' +
+              id +
+              '"><span class="to">' +
+              I("CornerDownRight") +
+              "仅发给" +
+              r.label +
+              '</span><textarea rows="1" maxlength="2000" aria-label="给' +
+              r.label +
+              '的补充指令" placeholder="调整这个角色的执行…">' +
+              escapeText(drafts.get(k) || "") +
+              '</textarea><button type="submit" class="send" ' +
+              ((drafts.get(k) || "").trim() ? "" : "disabled") +
+              ' aria-label="模拟发送给' +
+              r.label +
+              '">' +
+              I("ArrowUp") +
+              "</button></form>"
+            : '<div class="endnote">' +
+              I("CircleCheck") +
+              "历史记录仅供查看。要更改任务，请使用综合对话。</div>"
+          : "";
+        const scoped = sent.get(k) || [];
+        return (
+          '<article class="pane ' +
+          r.tone +
+          '" data-id="' +
+          id +
+          '" data-key="' +
+          (manual ? "direct" : "live") +
+          k +
+          '" aria-label="' +
+          r.label +
+          '"><div>' +
+          header +
+          '</div><div class="log"><div class="loginner">' +
+          routed(n, id, v) +
+          rows.map((row, j) => entry(row, j, (manual ? "pin" : "now") + k)).join("") +
+          (scoped.length && !manual
+            ? '<div class="logentry">' +
+              I("MessageSquare") +
+              '<button class="chatlink" data-act="' +
+              navStep(n, id, v) +
+              '">已单独发送 ' +
+              scoped.length +
+              " 条指令，查看对话</button></div>"
+            : "") +
+          '<div class="messages" aria-live="polite">' +
+          (manual ? scoped.map((t) => message(t, id)).join("") : "") +
+          "</div></div></div>" +
+          input +
+          "</article>"
+        );
+      }
+      function panels(n, v, id, manual = false) {
+        const dual = n === 1 && id === "both",
+          mode = dual ? (manual ? "drawer" : layout) : "single";
+        const stacked = mode === "drawer" || mode === "stack";
+        const grp = dual
+          ? ' <div class="grip" tabindex="0" role="separator" aria-label="调整两个评审面板大小" data-mode="' +
+            mode +
+            '" aria-orientation="' +
+            (stacked ? "horizontal" : "vertical") +
+            '" aria-valuemin="30" aria-valuemax="70" aria-valuenow="' +
+            splits[mode] +
+            '"></div>'
+          : "";
+        return (
+          '<div class="panes ' +
+          (stacked ? "stack" : mode) +
+          '" style="--split:' +
+          (splits[mode] || 50) +
+          '%">' +
+          (dual
+            ? stepPane("A", n, v, manual) + grp + stepPane("B", n, v, manual)
+            : stepPane(id, n, v, manual)) +
+          "</div>"
+        );
+      }
+      function drawer() {
+        if (!pin) return "";
+        const { id, n, v } = pin;
+        const tabs =
+          n === 1
+            ? '<div class="pintabs">' +
+              [
+                ["both", "双栏"],
+                ["A", "评审 A"],
+                ["B", "评审 B"],
+              ]
+                .map(
+                  ([value, text]) =>
+                    '<button data-act="pick-' +
+                    value +
+                    '" aria-pressed="' +
+                    (id === value) +
+                    '">' +
+                    text +
+                    "</button>",
+                )
+                .join("") +
+              "</div>"
+            : "";
+        return (
+          '<aside class="manual ' +
+          (wide ? "wide" : "") +
+          '" aria-label="独立阶段对话"><div class="drawer-head">' +
+          I("PanelLeft") +
+          "<h2>" +
+          (quick(v) && n === 4 ? "执行结果" : steps[n].name) +
+          "</h2><small>第 " +
+          v +
+          " 版</small>" +
+          iconBtn("wide", wide ? "Minimize2" : "Maximize2", "调整独立会话宽度") +
+          iconBtn("unpin", "X", "关闭独立对话") +
+          "</div>" +
+          tabs +
+          panels(n, v, id, true) +
+          '<div class="relay-note">' +
+          I("CornerDownRight") +
+          "单独发送仅影响此角色，不会重新分流。</div></aside>"
+        );
+      }
+      function render(focus = null) {
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        const s = empty()
+            ? { ...steps[0], name: "新任务", desc: "输入第一条消息，按需启动工作流。" }
+            : quick() && stage === 4
+              ? {
+                  ...steps[4],
+                  ids: ["worker"],
+                  name: "执行结果",
+                  desc: "简单任务由 Worker 直接汇报。",
+                }
+              : steps[stage],
+          narrow = pin && window.innerWidth < 1280;
+        const focusTabs = stage === 1 && (layout === "focus" || (narrow && layout === "side"));
+        const selected = focusTabs ? selectedRole : stage === 1 ? "both" : s.ids[0];
+        const bar =
+          '<header class="bar"><div class="brand">' +
+          iconBtn("mobile", "PanelLeft", "切换流程", "mobileflow") +
+          '<span class="mark">' +
+          I("Workflow") +
+          '</span><span class="aux dim">工作流</span><span class="sep">' +
+          I("ChevronRight") +
+          '</span><span class="section">双审协作</span></div><div class="seg" role="group" aria-label="布局">' +
+          labels
+            .map(
+              ([value, icon, letter, label]) =>
+                '<button data-act="layout-' +
+                value +
+                '" aria-pressed="' +
+                (layout === value) +
+                '">' +
+                I(icon) +
+                '<span class="tiny">' +
+                letter +
+                "</span>" +
+                label +
+                "</button>",
+            )
+            .join("") +
+          '</div><div class="row end"><span class="demo" title="使用模拟数据，不调用真实模型">交互演示</span>' +
+          iconBtn("reset", "RotateCcw", "重置演示", "reset") +
+          iconBtn("theme", dark ? "Sun" : "Moon", "切换明暗主题") +
+          "</div></header>";
+        const heading =
+          '<div class="phase"><div><div class="row"><span class="now"><i class="followdot"></i>自动跟随</span><span class="divider"></span><h2>' +
+          s.name +
+          '</h2><span class="initial">第 ' +
+          revision +
+          " 版</span></div><p>" +
+          (stopped ? "模拟流程已停止。" : s.desc) +
+          '</p></div><div class="stage-nav"><button class="mainbtn fresh" data-act="new" ' +
+          (deciding() ? "disabled" : "") +
+          (empty() ? " hidden" : "") +
+          '>新任务</button><button class="mainbtn" data-act="advance"  ' +
+          (deciding() ? "disabled" : "") +
+          ">" +
+          (empty()
+            ? "双审示例"
+            : stage === 4 || stopped
+              ? "重新演示"
+              : '<span class="btnlead">模拟进入</span>' +
+                (quick() ? "执行结果" : steps[stage + 1].name)) +
+          I("ChevronRight") +
+          "</button></div></div>";
+        const focusbar = focusTabs
+          ? '<div class="focusbar">' +
+            s.ids
+              .map(
+                (id) =>
+                  '<button data-act="focus-' +
+                  id +
+                  '" class="' +
+                  roles[id].tone +
+                  '" aria-pressed="' +
+                  (selectedRole === id) +
+                  '">' +
+                  avatar(id) +
+                  roles[id].label +
+                  '<span class="hint">' +
+                  roles[id].hint +
+                  '</span><span class="dot"></span></button>',
+              )
+              .join("") +
+            "</div>"
+          : "";
+        app.innerHTML =
+          bar +
+          '<div class="body livebody ' +
+          (pin ? "pin-open" : "") +
+          '">' +
+          flow() +
+          '<main class="mainbar">' +
+          heading +
+          '<div class="canvas">' +
+          (history
+            ? historyView()
+            : empty()
+              ? startView()
+              : focusbar + panels(stage, revision, selected)) +
+          "</div>" +
+          composer() +
+          "</main>" +
+          drawer() +
+          "</div>";
+        for (const p of app.querySelectorAll(".pane")) {
+          const log = p.querySelector(".log");
+          log.scrollTop = positions.get(p.dataset.key) ?? 0;
+        }
+        const t = app.querySelector(".threads");
+        if (t) t.scrollTop = t.scrollHeight;
+        for (const area of app.querySelectorAll("textarea")) if (area.value) resize(area);
+        if (focus) {
+          const el = app.querySelector('[data-to="' + focus.id + '"] textarea');
+          if (el) {
+            el.focus({ preventScroll: true });
+            el.setSelectionRange(focus.start ?? el.value.length, focus.end ?? el.value.length);
+          }
+        }
+      }
+      function keep() {
+        for (const p of app.querySelectorAll(".pane"))
+          positions.set(p.dataset.key, p.querySelector(".log").scrollTop);
+      }
+      function refresh() {
+        keep();
+        const el = document.activeElement;
+        const focus = el?.matches("textarea")
+          ? { id: el.form.dataset.to, start: el.selectionStart, end: el.selectionEnd }
+          : null;
+        render(focus);
+      }
+      function resize(t) {
+        t.style.height = "auto";
+        t.style.height = Math.min(t.closest(".globalform") ? 72 : 86, t.scrollHeight) + "px";
+      }
+      function split(grip, value) {
+        const mode = grip.dataset.mode,
+          n = Math.round(Math.max(30, Math.min(70, value)));
+        splits[mode] = n;
+        grip.parentElement.style.setProperty("--split", n + "%");
+        grip.setAttribute("aria-valuenow", n);
+      }
+      let stopped = false;
+      function updateState(u, state) {
+        if (!updates.includes(u)) return;
+        u.state = state;
+        refresh();
+      }
+      function sendToWorkflow(text) {
+        if (deciding() || !text) return;
+        const stop =
+          /^(?:请|现在)?(?:停止|取消任务|停下|先停|暂停任务|终止|不要再做|stop|cancel)(?:吧|了)?[。！.! ]*$/i.test(
+            text,
+          );
+        const first = empty() || stopped || stage === 4;
+        const critical =
+          /验收|双审|重新(?:规划|设计|评审)|改目标|变更范围|删除文件|权限|交付|飞书|feishu|目标|覆盖|部署|上线|增加功能|新增|移动端|降序|升序|输出格式|重做|重构|架构|写入|requirement|deliverable|replan|scope|deploy/i;
+        const question =
+          !stop &&
+          !/帮我|修改|执行以下|重做|请(?:增加|实现)|改一下|部署到/.test(text) &&
+          /什么|为什么|为啥|解释|什么意思|进度|做到哪|到哪|状态如何|怎么样了|多久|好了[吗没]|进展|能否说明|^(?:你好|谢谢|hi|hello|status)|how far|what is|[？?]$/i.test(
+            text,
+          );
+        const minor =
+          /只列|结论|简短|精简|只读|附上|检查|留意|排查|优先|顺序|措辞|错别字|拼写|改名|替换|参考|补充背景|说明|回复|汇报|重点|先看|日志|排版|测试命令|简洁|总结|整理|打印|格式化|运行测试|查看|列出|summar|typo|log|check|format the reply/i;
+        const full = !question && !stop && (critical.test(text) || !minor.test(text));
+        const reply = /主审/.test(text)
+          ? "主审判断每条消息的去向。需要双审时，主审综合 A、B 各自的一份意见，选定方案。"
+          : empty()
+            ? "目前还没有启动执行任务。你可以继续提问，或给我一个具体任务。"
+            : stopped
+              ? "任务已停止。"
+              : stage === 4
+                ? "本次演示已结束，可以查看执行结果。"
+                : "目前是第 " +
+                  revision +
+                  " 版，正在进行「" +
+                  steps[stage].name +
+                  "」。本次提问不会改变执行进度。";
+        const item = {
+          text,
+          kind: stop ? "stop" : question ? "answer" : full ? "full" : "minor",
+          version: revision,
+          state: "queued",
+          reply,
+          reason: stop
+            ? "已停止后续派工。"
+            : question
+              ? "可以直接回答。"
+              : full
+                ? first
+                  ? "需要制定实施方案，由 A、B 各评一次。"
+                  : "需求范围或验收条件改变，重新制定方案并各评一次。"
+                : first
+                  ? "任务单一、边界清楚，直接执行。"
+                  : "只补充原任务细节，沿用当前方案。",
+        };
+        updates.push(item);
+        workflowDraft = "";
+        history = false;
+        render({ id: "workflow" });
+        const cycle = ++tick;
+        const delay = reduced() ? 0 : 1;
+        const later = (ms, fn) => {
+          timer = setTimeout(() => {
+            if (cycle === tick) fn();
+          }, ms * delay);
+        };
+        later(650, () => {
+          updateState(item, "deciding");
+          later(980, () => {
+            updateState(item, "routing");
+            later(760, () => {
+              if (stop) {
+                for (const m of updates) if (m.state === "pending") m.state = "superseded";
+                stopped = true;
+                updateState(item, "stop");
+                return;
+              }
+              if (question) {
+                updateState(item, "answered");
+                return;
+              }
+              if (full || first) {
+                for (const m of updates) if (m.state === "pending") m.state = "superseded";
+                if (!empty()) revision++;
+                if (first) task = text;
+                kinds.set(revision, item.kind);
+                stage = full ? 1 : 3;
+                selectedRole = "A";
+                stopped = false;
+                item.version = revision;
+              }
+              if (!full && stage < 3) {
+                updateState(item, "pending");
+                return;
+              }
+              updateState(item, "delivered");
+              setTimeout(() => updateState(item, "ack"), 1100 * delay);
+            });
+          });
+        });
+      }
+      function reset(newTask = false) {
+        fresh = newTask;
+        task = fresh ? "" : "修复工作流重复派工";
+        kinds = new Map([[1, "full"]]);
+        tick++;
+        clearTimeout(timer);
+        workflowDraft = "";
+        updates = [];
+        pin = null;
+        revision = 1;
+        stage = fresh ? 0 : 1;
+        selectedRole = "A";
+        wide = false;
+        mobile = false;
+        history = false;
+        stopped = false;
+        drafts.clear();
+        sent.clear();
+        positions.clear();
+        expanded.clear();
+        splits.stack = splits.side = splits.drawer = 50;
+      }
+      function advance() {
+        if (stage === 4 || stopped || empty()) {
+          reset();
+          return;
+        }
+        stage++;
+        history = false;
+        if (stage === 3)
+          for (const u of updates.filter((m) => m.version === revision && m.state === "pending")) {
+            u.state = "delivered";
+            setTimeout(() => updateState(u, "ack"), reduced() ? 0 : 1000);
+          }
+      }
+      app.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-act]");
+        if (!b) {
+          if (mobile && e.target.closest("main")) {
+            mobile = false;
+            app.querySelector(".flow").classList.remove("open");
+          }
+          return;
+        }
+        keep();
+        const [action, val, id, v] = b.dataset.act.split("-");
+        if (action === "layout") layout = val;
+        if (action === "pin") jump(Number(val), id, Number(v));
+        if (action === "focus") selectedRole = val;
+        if (action === "pick" && pin) pin.id = val;
+        if (action === "unpin") {
+          pin = null;
+          wide = false;
+        }
+        if (action === "wide") wide = !wide;
+        if (action === "mobile") {
+          mobile = !mobile;
+          app.querySelector(".flow").classList.toggle("open", mobile);
+          return;
+        }
+        if (action === "follow") {
+          mobile = false;
+          history = false;
+          pin = null;
+          wide = false;
+        }
+        if (action === "theme") dark = !dark;
+        if (action === "history") history = !history;
+        if (action === "advance") advance();
+        if (action === "reset") reset();
+        if (action === "new") reset(true);
+        if (action === "example") {
+          const t = app.querySelector(".globalform textarea");
+          t.value = examples[val];
+          t.dispatchEvent(new Event("input", { bubbles: true }));
+          t.focus();
+          return;
+        }
+        render();
+      });
+      app.addEventListener("input", (e) => {
+        const t = e.target;
+        if (!t.matches("textarea")) return;
+        const to = t.form.dataset.to;
+        if (to === "workflow") workflowDraft = t.value;
+        else if (pin) drafts.set(at(pin.v, pin.n, to), t.value);
+        resize(t);
+        t.form.querySelector(".send").disabled =
+          !t.value.trim() || (to === "workflow" && deciding());
+      });
+      app.addEventListener("keydown", (e) => {
+        if (
+          e.target.matches("textarea") &&
+          e.key === "Enter" &&
+          !e.shiftKey &&
+          !e.isComposing &&
+          e.keyCode !== 229
+        ) {
+          e.preventDefault();
+          e.target.form.requestSubmit();
+        }
+        if (
+          e.target.matches(".grip") &&
+          ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(e.key)
+        ) {
+          e.preventDefault();
+          split(
+            e.target,
+            splits[e.target.dataset.mode] + (["ArrowDown", "ArrowRight"].includes(e.key) ? 5 : -5),
+          );
+        }
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !e.isComposing) {
+          keep();
+          if (mobile) mobile = false;
+          else if (pin) pin = null;
+          else history = false;
+          render();
+        }
+      });
+      app.addEventListener(
+        "toggle",
+        (e) => {
+          const k = e.target.dataset.tool;
+          if (k) {
+            if (e.target.open) expanded.add(k);
+            else expanded.delete(k);
+          }
+        },
+        true,
+      );
+      app.addEventListener("submit", (e) => {
+        e.preventDefault();
+        keep();
+        const form = e.target,
+          t = form.querySelector("textarea"),
+          text = t.value.trim(),
+          id = form.dataset.to;
+        if (!text) return;
+        if (id === "workflow") {
+          sendToWorkflow(text);
+          return;
+        }
+        if (!pin || pin.n !== stage || pin.v !== revision || stopped) return;
+        const k = at(pin.v, pin.n, id);
+        if (!sent.has(k)) sent.set(k, []);
+        sent.get(k).push(text);
+        drafts.delete(k);
+        render({ id });
+        const log = app.querySelector('.manual .pane[data-id="' + id + '"] .log');
+        if (log) log.scrollTop = log.scrollHeight;
+      });
+      app.addEventListener("pointerdown", (e) => {
+        const grip = e.target.closest(".grip");
+        if (!grip) return;
+        e.preventDefault();
+        grip.setPointerCapture(e.pointerId);
+        const rect = grip.parentElement.getBoundingClientRect();
+        grip.onpointermove = (ev) =>
+          split(
+            grip,
+            100 *
+              (grip.dataset.mode === "side"
+                ? (ev.clientX - rect.left) / rect.width
+                : (ev.clientY - rect.top) / rect.height),
+          );
+        grip.onlostpointercapture = () => {
+          grip.onpointermove = null;
+        };
+      });
+      if (!fresh && stage >= 1 && (qs.get("pin") === "A" || qs.get("pin") === "B"))
+        jump(1, qs.get("pin"));
+      render();
+    </script>
+    <!--
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2026 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2026.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+—-
+
+The MIT License (MIT) (for portions derived from Feather)
+
+Copyright (c) 2013-2026 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->
+  </body>
+</html>

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Input } from "../ui/input";
 import { Switch } from "../ui/switch";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
+import { resolveCompatibleRuntimeMode, runtimeModeConfig } from "../chat/runtimeModeConfig";
 import { Link } from "@tanstack/react-router";
 import {
   isReasoningSelect,
@@ -24,8 +25,6 @@ import { EMPTY_SERVER_PROVIDERS } from "../../state/server";
 import { ProviderModelPicker } from "../chat/ProviderModelPicker";
 import {
   defaultProfile,
-  reviewRoundLimits,
-  defaultReviewRounds,
   duplicateReviewModels,
   useReviewProfiles,
   defaultPresetId,
@@ -46,6 +45,7 @@ import {
 
 export function WorkflowRolesSettings() {
   const gt = useGT();
+  const messages = useMessages();
   const id = usePrimaryEnvironmentId();
   const settings = usePrimarySettings();
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
@@ -62,25 +62,26 @@ export function WorkflowRolesSettings() {
     !profiles.some((p) => p.name.toLowerCase() === name.trim().toLowerCase()) &&
     !detectPastedSecrets(name) &&
     !pastedSecretReferenceFiles(name).length;
-  const { roles, separateReviews, verify, ui } = profile;
+  const { roles, verify, ui } = profile;
   type Row = [RoleName, string, string];
   const primary: Row[] = [
     [
       "coordinator",
-      gt`Coordinator`,
-      gt`Routes questions, tasks and updates, merges proposals and summarizes reviews.`,
+      gt`Lead reviewer`,
+      gt`Routes requests, decides between the two recommendations and checks the result against the plan.`,
+    ],
+    ["plannerA", gt`Reviewer A`, gt`Proposes a plan and checks requirements and scope.`],
+    ["plannerB", gt`Reviewer B`, gt`Challenges assumptions and checks edge cases and regressions.`],
+    [
+      "worker",
+      gt`Worker`,
+      gt`Executes the chosen plan once and reports the evidence. Can edit files.`,
     ],
     [
-      "plannerA",
-      separateReviews ? gt`Planner A` : gt`Planner and reviewer A`,
-      gt`Proposes a plan and checks requirements and scope.`,
+      "documentWriter",
+      gt`Document writer`,
+      gt`Drafts, creates or updates Feishu documents only when the user requests it.`,
     ],
-    [
-      "plannerB",
-      separateReviews ? gt`Planner B` : gt`Planner and reviewer B`,
-      gt`Challenges assumptions and checks edge cases and regressions.`,
-    ],
-    ["worker", gt`Worker`, gt`Implements the agreed plan and fixes rejected work. Can edit files.`],
   ];
   const uiModes = { auto: gt`Automatic`, always: gt`Always`, never: gt`Never` };
   if (!isReviewDesktop() || !id)
@@ -91,8 +92,12 @@ export function WorkflowRolesSettings() {
     );
 
   const roleRow = ([role, title, description]: [RoleName, string, string]) => {
-    const { selection, instruction } = roles[role];
+    const { selection, instruction, runtimeMode } = roles[role];
     const { instanceId, model } = selection;
+    const { modes } = resolveCompatibleRuntimeMode(
+      runtimeMode,
+      providers.find((provider) => provider.instanceId === instanceId)?.supportedRuntimeModes,
+    );
     const entry = entries.find((candidate) => candidate.instanceId === instanceId);
     const available =
       entry?.enabled &&
@@ -118,7 +123,7 @@ export function WorkflowRolesSettings() {
         description={description}
         status={available ? null : gt`Model unavailable. Choose another model.`}
         control={
-          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5 sm:flex-nowrap">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
             <ProviderModelPicker
               environmentId={id}
               activeInstanceId={instanceId}
@@ -166,6 +171,24 @@ export function WorkflowRolesSettings() {
                 </Select>
               </span>
             )}
+            <Select
+              value={runtimeMode}
+              onValueChange={(value) => {
+                const mode = modes.find((candidate) => value === candidate);
+                if (mode) change({ runtimeMode: mode });
+              }}
+            >
+              <SelectTrigger size="sm" aria-label={gt`Permissions for ${{ title }}`}>
+                <SelectValue>{messages(runtimeModeConfig[runtimeMode].label)}</SelectValue>
+              </SelectTrigger>
+              <SelectPopup align="end" alignItemWithTrigger={false}>
+                {modes.map((mode) => (
+                  <SelectItem key={mode} value={mode}>
+                    {messages(runtimeModeConfig[mode].label)}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
           </div>
         }
       >
@@ -205,7 +228,7 @@ export function WorkflowRolesSettings() {
             {gt`Changes save on this device and apply to new tasks sent from the composer. Running tasks keep their roles.`}
           </p>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            {gt`Each role uses its own provider’s CLI and enabled MCP tools. Only the worker is instructed to edit files.`}{" "}
+            {gt`Each role defaults to full access. Choose a more restrictive mode for any role that should ask first.`}{" "}
             <Link
               className="underline underline-offset-2"
               to="/settings/providers"
@@ -224,14 +247,7 @@ export function WorkflowRolesSettings() {
             </p>
           )}
         </div>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() =>
-            save({ ...defaultProfile, maxRounds: profile.maxRounds ?? defaultReviewRounds })
-          }
-        >
+        <Button type="button" size="sm" variant="outline" onClick={() => save(defaultProfile)}>
           {gt`Reset roles`}
         </Button>
       </div>
@@ -308,36 +324,9 @@ export function WorkflowRolesSettings() {
           >{gt`Save a copy`}</Button>
         </div>
       </div>
-      <SettingsSection title={gt`Run settings`}>
-        <SettingsRow
-          title={gt`Maximum rounds`}
-          description={gt`One signed assignment counts as one round. Read-only questions and minor adjustments do not use another round.`}
-          control={
-            <Select
-              value={String(profile.maxRounds ?? defaultReviewRounds)}
-              onValueChange={(value) => {
-                const maxRounds = reviewRoundLimits.find((n) => String(n) === value);
-                if (maxRounds) save((old) => ({ ...old, maxRounds }));
-              }}
-            >
-              <SelectTrigger size="sm" aria-label={gt`Maximum rounds`}>
-                <SelectValue>{gt`Round limit ${{ limit: profile.maxRounds ?? defaultReviewRounds }}`}</SelectValue>
-              </SelectTrigger>
-              <SelectPopup align="end" alignItemWithTrigger={false}>
-                {reviewRoundLimits.map((limit) => (
-                  <SelectItem
-                    key={limit}
-                    value={String(limit)}
-                  >{gt`Round limit ${{ limit }}`}</SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          }
-        />
-      </SettingsSection>
       <SettingsSection
         title={gt`Core roles`}
-        description={gt`A and B review the plan and the result in separate threads. Both must pass.`}
+        description={gt`The lead answers questions, assigns simple tasks to the worker, and requests one review from A and B for complex work.`}
       >
         {primary.map(roleRow)}
       </SettingsSection>
@@ -376,7 +365,7 @@ export function WorkflowRolesSettings() {
             ])}
           <SettingsRow
             title={gt`Independent verifier`}
-            description={gt`Run extra checks in a new thread before A and B review the result.`}
+            description={gt`Run independent checks before the lead reviewer verifies the result.`}
             control={
               <Switch
                 checked={verify}
@@ -390,29 +379,6 @@ export function WorkflowRolesSettings() {
               "qa",
               gt`Verification model`,
               gt`Checks the result in a separate thread and collects evidence.`,
-            ])}
-          <SettingsRow
-            title={gt`Separate review models`}
-            description={gt`Select a different pair for final review. By default the planning models return in new threads.`}
-            control={
-              <Switch
-                checked={separateReviews}
-                onCheckedChange={(value) => save({ ...profile, separateReviews: value })}
-                aria-label={gt`Separate review models`}
-              />
-            }
-          />
-          {separateReviews &&
-            roleRow([
-              "reviewerA",
-              gt`Reviewer A`,
-              gt`Grades the evidence and checks B’s findings.`,
-            ])}
-          {separateReviews &&
-            roleRow([
-              "reviewerB",
-              gt`Reviewer B`,
-              gt`Reviews independently and checks A’s findings. Both must pass.`,
             ])}
         </details>
       </SettingsSection>

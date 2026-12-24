@@ -32,6 +32,7 @@ export interface ResizableWidthHandlers {
 export function useResizableWidth(options: UseResizableWidthOptions): {
   readonly width: number;
   readonly setWidth: (width: number) => void;
+  readonly resetWidth: () => void;
   readonly handlers: ResizableWidthHandlers;
 } {
   const { storageKey, defaultWidth, minWidth, maxWidth, edge } = options;
@@ -91,6 +92,8 @@ export function useResizableWidth(options: UseResizableWidthOptions): {
   return {
     width: clampedWidth,
     setWidth: (value) => commitWidth(storageKey, clamp(value)),
+    resetWidth: () =>
+      writeLocalStorageValue(storageKey, null, null, StoredWidthSchema, { keepRejected: true }),
     handlers: {
       ref: drag.ref,
       onPointerDown: drag.onPointerDown,

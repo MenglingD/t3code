@@ -255,3 +255,63 @@ describe("WorkflowInbox", () => {
     ]);
   });
 });
+
+it("keeps the live dual review operable beside a manually opened role on desktop", async () => {
+  setup();
+  await using _ = await desktop();
+  state.snapshot = {
+    workflows: [],
+    runs: [{ ...run("review", "Review"), workflow: "dual-review", version: 10 }],
+    questions: [],
+  };
+  const view = () => (
+    <div style={{ height: "740px", display: "flex" }}>
+      <WorkflowInbox
+        environmentId={environmentId}
+        scope="all"
+        selectedRunId="review"
+        runOpen={false}
+        onOpenRunDetail={vi.fn()}
+        onCloseRunDetail={vi.fn()}
+        onOpenRun={vi.fn()}
+        shownTab={{ thread: "review-a" }}
+        onOpenReference={vi.fn()}
+        onCloseLinked={vi.fn()}
+        onOpenThread={vi.fn()}
+        onOpenDefinitions={vi.fn()}
+      />
+    </div>
+  );
+  await using screen = await render(view());
+  const live = screen.getByText("Run detail Review");
+  await expect.element(live).toBeVisible();
+  const item = screen.getByRole("region", { name: "Linked item" });
+  await expect.element(item).toBeVisible();
+  expect(live.element().closest("[inert]")).toBeNull();
+  expect(live.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+    item.element().getBoundingClientRect().left,
+  );
+  const left = screen.getByRole("separator", { name: "Resize workflow list" });
+  const right = screen.getByRole("separator", { name: "Resize role chat" });
+  const center = screen.getByRole("region", { name: "The run" });
+  const size = (handle: typeof right) => Number(handle.element().getAttribute("aria-valuenow"));
+  for (const handle of [left, right]) {
+    const initial = size(handle);
+    await userEvent.dragAndDrop(handle, center);
+    await expect.poll(() => size(handle)).toBeGreaterThan(initial);
+    const saved = size(handle);
+    expect(center.element().getBoundingClientRect().width).toBeGreaterThanOrEqual(420);
+    await screen.rerender(view());
+    expect(size(handle)).toBe(saved);
+    await userEvent.dblClick(handle);
+    await expect.poll(() => size(handle)).toBe(initial);
+  }
+  right.element().focus();
+  const original = size(right);
+  await userEvent.keyboard("{ArrowLeft}");
+  expect(size(right)).toBe(original + 16);
+  await userEvent.keyboard("{Enter}");
+  expect(size(right)).toBe(original);
+  await browserPage.viewport(540, 810);
+  await expect.poll(() => live.element().closest("[inert]") !== null).toBe(true);
+});

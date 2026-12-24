@@ -7,6 +7,23 @@ import { useGT, useMessages } from "gt-react";
 
 import { cn } from "../../lib/utils";
 
+export function useReviewLabel() {
+  const gt = useGT();
+  return (step: string) => {
+    if (step.endsWith("-triage")) return gt`Message routing`;
+    if (step.endsWith("-plan-A")) return gt`Reviewer A`;
+    if (step.endsWith("-plan-B")) return gt`Reviewer B`;
+    if (step.endsWith("-lead")) return gt`Lead decision`;
+    if (step.endsWith("-work")) return gt`Worker`;
+    if (step.endsWith("-sync")) return gt`Minor adjustment · Same worker`;
+    if (step.endsWith("-ui")) return gt`UI designer`;
+    if (step.endsWith("-qa")) return gt`Independent verifier`;
+    if (step.endsWith("-report")) return gt`Check results`;
+    if (step.endsWith("-document-writer")) return gt`Document writer`;
+    return step;
+  };
+}
+
 const SLOTS = 8;
 // Past this long without a change, a run that says it is working is worth a second look.
 const QUIET_MS = 15 * 60_000;
@@ -87,7 +104,13 @@ export function useWorkflowRunPhase(
     step === null ? 0 : Date.parse(step.startedAt),
   );
   const stalled = !ended && state.tone === "working" && nowMs - changedMs > QUIET_MS;
-  const text = onStep ? step.name.replaceAll(/[-_]/g, " ") : state.word;
+  const label = useReviewLabel();
+  const text = onStep
+    ? (run.workflow === "dual-review" && run.version >= 10
+        ? label(step.name)
+        : step.name
+      ).replaceAll(/[-_]/g, " ")
+    : state.word;
   return {
     text: stalled ? `${text} · ${gt`may be stalled`}` : text,
     tone: stalled ? "input" : state.tone,

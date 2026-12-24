@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { randomUUID } from "~/lib/utils";
 import {
   defaultPresetId,
-  defaultReviewRounds,
   reviewAssignments,
   reviewTask,
   type ReviewProfile,
@@ -49,20 +48,27 @@ export function isReviewDesktop() {
   );
 }
 
-export async function launchReview(draft: ReviewDraft, prompt: string, profile: ReviewProfile) {
+export async function launchReview(
+  draft: ReviewDraft,
+  prompt: string,
+  profile: ReviewProfile,
+  previous?: { runId: string; context: string },
+) {
   const task = reviewTask(prompt);
   if (!task?.goal) return null;
   return postReview({
     key: draft.key,
+    preset: draft.preset,
+    ...(previous ? { previous } : {}),
     roles: reviewAssignments(profile),
     ui: profile.ui,
     project: draft.project,
     ...task,
     acceptance:
-      "双方根据用户任务和最新补充共同拟定可验证的验收标准，保留用户明确指定的全部要求。逐项给出测试结果或可复查证据，未验证的要求不得通过。",
+      "按用户明确要求处理。答疑直接回复，简单任务按需验证，复杂任务按方案逐项提供证据，未验证的要求不得记为通过。",
     approvePlan: draft.approvePlan,
     afterFirst: false,
-    maxRounds: profile.maxRounds ?? defaultReviewRounds,
+    maxRounds: 1,
   });
 }
 
@@ -105,9 +111,13 @@ async function postReview(body: Record<string, unknown>) {
   const response = await fetch(new URL(path, base.origin), {
     ...options,
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      accept: "application/vnd.t3code.dual-review+json",
+    },
     body: JSON.stringify(body),
   });
+  if ([400, 403, 404, 413, 429].includes(response.status)) return { rejected: response.status };
   if (response.status !== 202) return null;
   const result: unknown = await response.json();
   return result &&

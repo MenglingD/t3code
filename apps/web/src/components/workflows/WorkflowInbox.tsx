@@ -64,6 +64,7 @@ import {
   WorkflowReferencePanel,
 } from "./WorkflowReferences";
 import WorkflowThreadPane from "./WorkflowThreadPane";
+import { useWorkflowPanes } from "./WorkflowPanes";
 import {
   RelativeLabel,
   WorkflowChip,
@@ -958,9 +959,6 @@ export function WorkflowInbox({
     if (idle) element.focus({ preventScroll: true });
   };
 
-  if (live.error) {
-    return <WorkflowsEmpty title={gt`Could not load workflow runs`} description={live.error} />;
-  }
   // A broken file is said even where nothing has run, or its workflows would just seem missing.
   const problemAlert =
     snapshot?.definition?.problem == null ? null : (
@@ -1001,11 +999,25 @@ export function WorkflowInbox({
           : referencesLoaded
             ? gt`This run no longer lists it.`
             : null;
+  const review = runNode?.run.workflow === "dual-review" && runNode.run.version >= 10;
+  const {
+    observe,
+    list: listPane,
+    thread: threadPane,
+  } = useWorkflowPanes(
+    wide,
+    review,
+    ask === null && shownTab !== null && "thread" in shownTab && runProblem === null,
+  );
+  if (live.error) {
+    return <WorkflowsEmpty title={gt`Could not load workflow runs`} description={live.error} />;
+  }
   const viewer =
     shownTab === null ? null : (
       <LinkedViewer
         environmentId={environmentId}
         tab={shownTab}
+        pane={threadPane}
         reference={shownReference}
         problem={viewerProblem}
         runProblem={runProblem}
@@ -1119,13 +1131,18 @@ export function WorkflowInbox({
   return (
     <div ref={root} className="flex min-h-0 min-w-0 flex-1 flex-col">
       {problemAlert}
-      <div className="flex min-h-0 min-w-0 flex-1">
+      <div ref={observe} className="flex min-h-0 min-w-0 flex-1">
         <section
           aria-label={allRuns ? gt`Workflow runs` : gt`Questions waiting on you`}
           // An attribute, not a class: focus returns to the list once it is no longer hidden.
           hidden={listHidden}
-          className="flex min-h-0 w-full flex-col border-r md:w-[42%] md:max-w-[620px] md:min-w-[340px]"
+          style={listPane?.style}
+          className={cn(
+            "relative z-30 flex min-h-0 shrink-0 flex-col bg-sidebar text-sidebar-foreground @container/runs",
+            listPane ? "w-(--resizable-width)" : "w-full",
+          )}
         >
+          {listPane?.handle}
           <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b px-2 py-1.5">
             <div className="relative min-w-36 flex-1">
               <Input
@@ -1340,8 +1357,13 @@ export function WorkflowInbox({
             )
           ) : ask === null ? (
             // A run that asks nothing: its run is the detail, under any linked item.
-            <div className="relative flex min-h-0 flex-1 flex-col">
-              <RunLayer boxRef={runBox} scrollRef={attachRunScroll} covered={shownTab !== null}>
+            <div className="relative flex min-h-0 min-w-0 flex-1">
+              <RunLayer
+                boxRef={runBox}
+                scrollRef={attachRunScroll}
+                covered={shownTab !== null && !threadPane}
+                beside={!!threadPane}
+              >
                 {runNode === undefined
                   ? loadingRun
                   : runFeed(
@@ -1466,7 +1488,7 @@ function InboxList({
         if (event.target !== event.currentTarget) return;
         event.currentTarget.closest<HTMLElement>("[role=listbox]")?.focus({ preventScroll: true });
       }}
-      // Measured, not fixed: the row is 2rem, which the interface font size setting scales.
+      // Narrow lists wrap the phase and age below the title. Legend measures each row.
       estimatedItemSize={32}
       // Legend counts style padding (not class padding) in its size and row positions.
       style={{ paddingTop: 4, paddingBottom: 4 }}
@@ -1518,9 +1540,9 @@ function InboxRowItem({
       aria-setsize={count}
       data-inbox-row={row.key}
       className={cn(
-        "group flex h-8 cursor-pointer items-center gap-2 border-l-2 pr-3 pl-2.5 text-sm",
+        "group flex h-8 cursor-pointer items-center gap-2 border-l-2 pr-3 pl-2.5 text-sm @max-[26rem]/runs:h-auto @max-[26rem]/runs:flex-wrap @max-[26rem]/runs:gap-y-1 @max-[26rem]/runs:py-2.5",
         current
-          ? "border-l-primary bg-accent group-focus-visible/list:ring-1 group-focus-visible/list:ring-ring group-focus-visible/list:ring-inset forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
+          ? "border-l-primary bg-primary/14 font-medium group-focus-visible/list:ring-1 group-focus-visible/list:ring-ring group-focus-visible/list:ring-inset forced-colors:outline-2 forced-colors:outline-solid forced-colors:-outline-offset-2"
           : "border-l-transparent hover:bg-accent/50",
         answered !== null && "text-muted-foreground",
       )}
@@ -1533,15 +1555,22 @@ function InboxRowItem({
       ) : (
         <ItemGlyph item={row.item} />
       )}
-      <span className={cn("min-w-0 flex-1 truncate", answered !== null && "line-through")}>
+      <span
+        className={cn(
+          "min-w-0 flex-1 truncate @max-[26rem]/runs:basis-[calc(100%-2rem)]",
+          answered !== null && "line-through",
+        )}
+      >
         {title}
       </span>
-      {node === null ? null : <WorkflowRunTrack node={node} className="hidden sm:flex" />}
+      {node === null ? null : (
+        <WorkflowRunTrack node={node} className="hidden @min-[31rem]/runs:flex" />
+      )}
       {answered !== null || pending !== null || asks || node === null ? (
         <>
           <span
             className={cn(
-              "w-28 shrink-0 truncate text-xs",
+              "w-28 shrink-0 truncate text-xs @max-[26rem]/runs:ms-5 @max-[26rem]/runs:w-auto @max-[26rem]/runs:flex-1",
               failed
                 ? "text-destructive-foreground"
                 : asks && pending === null
@@ -1564,7 +1593,12 @@ function RunPhase({ node, nowMs }: { readonly node: WorkflowRunNode; readonly no
   const phase = useWorkflowRunPhase(node, nowMs);
   return (
     <>
-      <span className={cn("w-28 shrink-0 truncate text-xs", WORKFLOW_TONE_TEXT[phase.tone])}>
+      <span
+        className={cn(
+          "w-28 shrink-0 truncate text-xs @max-[26rem]/runs:ms-5 @max-[26rem]/runs:w-auto @max-[26rem]/runs:flex-1",
+          WORKFLOW_TONE_TEXT[phase.tone],
+        )}
+      >
         {phase.text}
       </span>
       <RowAge value={phase.since} nowMs={nowMs} />
@@ -1941,12 +1975,14 @@ function RunLayer({
   boxRef,
   scrollRef,
   covered,
+  beside,
   children,
 }: {
   readonly boxRef: React.RefObject<HTMLDivElement | null>;
   readonly scrollRef: (element: HTMLDivElement | null) => void;
   /** A linked item is open over it, so its controls are out of reach. */
   readonly covered: boolean;
+  readonly beside?: boolean;
   readonly children: ReactNode;
 }) {
   const gt = useGT();
@@ -1955,7 +1991,10 @@ function RunLayer({
     <div
       ref={boxRef}
       inert={covered}
-      className="absolute inset-0 isolate z-10 flex flex-col bg-background"
+      className={cn(
+        "isolate z-10 flex min-w-0 flex-col bg-background",
+        beside ? "relative flex-1" : "absolute inset-0",
+      )}
     >
       <div
         ref={scrollRef}
@@ -1977,6 +2016,7 @@ function RunLayer({
 function LinkedViewer({
   environmentId,
   tab,
+  pane,
   reference,
   problem,
   runProblem,
@@ -1987,6 +2027,7 @@ function LinkedViewer({
 }: {
   readonly environmentId: EnvironmentId;
   readonly tab: WorkflowPaneTab;
+  readonly pane: ReturnType<typeof useWorkflowPanes>["thread"];
   /** What lies under the item, which Back returns to. */
   readonly backTo: "run" | "question";
   /** Null until the run's references load, or when the run has no such item. */
@@ -2007,8 +2048,18 @@ function LinkedViewer({
     reference === null ? null : { state: null, steps: [], origin: "step", ...reference };
   const openPage = full === null ? null : openReferencePage(full);
   return (
-    <div ref={boxRef} className="absolute inset-0 isolate z-20 flex flex-col bg-background">
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b px-2">
+    <div
+      ref={boxRef}
+      className={cn(
+        "isolate z-20 flex min-w-0 flex-col bg-background",
+        pane
+          ? "relative w-(--resizable-width) max-w-[calc(100%-420px)] shrink-0"
+          : "absolute inset-0",
+      )}
+      style={pane?.style}
+    >
+      {pane?.handle}
+      <div className="flex h-10 shrink-0 items-center gap-1 border-b bg-sidebar px-3">
         <Button size="compact" variant="ghost" onClick={onBack}>
           <ArrowLeftIcon aria-hidden />
           {backTo === "run" ? <T>Back to run</T> : <T>Back to question</T>}

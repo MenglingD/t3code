@@ -1,35 +1,75 @@
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 import {
   defaultProfile,
+  Profile,
   duplicateReviewModels,
   reviewAssignments,
   reviewTask,
 } from "./dualReviewRoles";
 
+const decodeProfile = Schema.decodeUnknownSync(Profile);
+
 describe("desktop workflow assignments", () => {
-  it("keeps disabled roles out of the request and uses the current planning pair for review", () => {
-    const { roles } = defaultProfile;
-    const profile = {
+  it("migrates earlier presets to one review and keeps role instructions and the Astra Max writer", () => {
+    const { documentWriter, ...legacy } = defaultProfile.roles;
+    const profile = decodeProfile({
       ...defaultProfile,
+      maxRounds: 2,
+      roles: { ...legacy, worker: { ...legacy.worker, instruction: "Preserve this" } },
+    });
+    expect(profile).not.toHaveProperty("maxRounds");
+    expect(profile.roles.worker.instruction).toBe("Preserve this");
+    expect(reviewAssignments(profile).documentWriter.selection).toMatchObject({
+      instanceId: "codex",
+      model: "gpt-6.3-astra",
+      options: [{ id: "reasoningEffort", value: "max" }],
+    });
+    const customized = { ...documentWriter, instruction: "Write for developers" };
+    expect(
+      reviewAssignments({ ...profile, roles: { ...profile.roles, documentWriter: customized } })
+        .documentWriter,
+    ).toEqual(customized);
+  });
+  it("submits exactly one reviewer pair and preserves independent role permissions", () => {
+    const { roles } = defaultProfile;
+    const saved = decodeProfile({
+      ...defaultProfile,
+      maxRounds: 5,
+      separateReviews: true,
       roles: {
         ...roles,
-        plannerA: { ...roles.worker, instruction: "Check migrations" },
-        reviewerB: { ...roles.reviewerA, instruction: "Only for a separate review" },
-        qa: { ...roles.qa, instruction: "Only for independent verification" },
+        coordinator: { selection: roles.coordinator.selection, instruction: "Decide" },
+        plannerA: { ...roles.plannerA, runtimeMode: "auto" },
+        plannerB: { ...roles.plannerB, runtimeMode: "approval-required" },
+        reviewerA: roles.worker,
+        reviewerB: roles.worker,
+        documentWriter: { ...roles.documentWriter, runtimeMode: "auto-accept-edits" },
       },
-    };
-    const compact = reviewAssignments({ ...profile, ui: "never" });
-    expect(compact.reviewerA).toEqual(profile.roles.plannerA);
-    expect(compact.reviewerB).toEqual(profile.roles.plannerB);
-    expect(compact).not.toHaveProperty("qa");
-    expect(compact).not.toHaveProperty("designer");
-    expect(duplicateReviewModels(profile)).toBe(false);
-    expect(duplicateReviewModels({ ...profile, separateReviews: true })).toBe(true);
-    const expanded = reviewAssignments({ ...profile, verify: true, separateReviews: true });
-    expect(expanded.reviewerB).toEqual(profile.roles.reviewerB);
-    expect(expanded.qa).toEqual(profile.roles.qa);
-    expect(expanded.designer).toEqual(profile.roles.designer);
-    expect(compact.reviewerA).toEqual(profile.roles.plannerA);
+    });
+    const assigned = reviewAssignments({ ...saved, ui: "never" });
+    expect(Object.keys(assigned).sort()).toEqual([
+      "coordinator",
+      "documentWriter",
+      "plannerA",
+      "plannerB",
+      "worker",
+    ]);
+    expect(assigned.coordinator.runtimeMode).toBe("full-access");
+    expect(assigned.plannerA.runtimeMode).toBe("auto");
+    expect(assigned.plannerB.runtimeMode).toBe("approval-required");
+    expect(assigned.documentWriter.runtimeMode).toBe("auto-accept-edits");
+    expect(duplicateReviewModels(saved)).toBe(false);
+    expect(
+      duplicateReviewModels({
+        ...saved,
+        roles: { ...saved.roles, plannerB: saved.roles.plannerA },
+      }),
+    ).toBe(true);
+    const expanded = reviewAssignments({ ...defaultProfile, verify: true });
+    expect(expanded.qa).toBeDefined();
+    expect(expanded.designer).toBeDefined();
+    for (const role of Object.values(expanded)) expect(role.runtimeMode).toBe("full-access");
   });
 });
 

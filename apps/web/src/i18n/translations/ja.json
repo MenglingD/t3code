@@ -9347,9 +9347,10 @@
   "99c183d2407cd36d": "開始するにはプロジェクトを追加してください",
   "90f531e74be9f1ea": [["project"], " で何を作りますか？"],
   "e89f7d6b263386e0": "何を作りましょうか？",
-  "35aa8552841e51fb": "Simple questions go to the worker. New tasks get plan and result reviews. Minor updates stay with the worker.",
+  "cd223dc8e97f3b56": "主査が質問に答え、簡単な作業は担当者に任せます。複雑な作業は A と B が各 1 回レビューし、主査が決定します。",
   "cf3c6c81a9927b16": "Manage presets",
   "c3c908dbd23cc9b6": "Workflow definitions",
+  "8b9a9706b5709d87": "主査",
   "b1f5a54f045175e3": "Workflow roles",
   "726308ccc5686f20": [
     "Independent task in ",
@@ -9357,9 +9358,8 @@
     ". No chat history is included. The worker can edit files."
   ],
   "17f1262c9f806a81": "Return to normal chat",
+  "720662a69ffd8303": "ワークフローを開始中…",
   "df162faef48f2f69": "Approve plan first",
-  "f00b33acde8498e0": ["Round limit ", ["limit"]],
-  "903fa03957411e41": "Starting dual review…",
   "2c283e575bd29741": "メディア",
   "b03fcaabf3fbb5a4": "スクリーンショットを表示",
   "f25f86888fdd2484": "アクセシビリティ JSON を表示",
@@ -13083,9 +13083,15 @@
   "3e42814d5a07cf27": "リンク",
   "2fa87a620c5db1e0": "プルリクエストをリンク",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " が ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     " へのマージを希望しています"
   ],
   "0c29d9cc83d6b7a4": "メンテナーのアクセス設定を保存できませんでした",
@@ -14546,7 +14552,14 @@
   "90084d8fffa782d8": "あなたがリンク",
   "d7ed527e069220cf": "このスレッドから作成",
   "8f6d43742110dd63": "エージェントがリンク",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "にリンク"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "にリンク"
+  ],
   "3b86a20ad2f01d95": "スタックで検出",
   "edd5611a96a67013": "除外済み",
   "3d6039f3e56f6448": "ホストの状態を待っています",
@@ -14578,8 +14591,24 @@
   "4b45e056cfaefaf6": "スレッドから除外",
   "5f029a6440de2840": "リンクされた項目を利用できません",
   "f4c3f09d10b451b3": "スレッドの環境を利用できません。",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], " 件リンク済み"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], " 件オープン"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件リンク済み"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件オープン"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "監視中: チェックの完了、コメントの追加、ブランチの競合が発生するとエージェントが起動します",
   "15a560968264b0ed": "開く",
   "a4e0e1e0bad3dcd8": "リンクされたプルリクエストはありません",
@@ -15233,7 +15262,15 @@
   "e05df18a60c4310e": "共有ポリシー",
   "1a242d5421628927": "購読した間隔が経過した後に、バックグラウンド作業を実行してよいかを制御します。",
   "77fdf9a4e5c0285d": "リモートブランチの状態をバックグラウンドで更新します。",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "秒" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "秒"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "プロバイダーの状態確認の間隔",
   "bae66b38e31db722": "プロバイダーの利用可否、バージョン、認証状態を更新します。モデルカタログの更新はプロバイダーの更新確認に従います。",
   "4105164e21ea3baf": "ホストの電源モニター",
@@ -20173,30 +20210,23 @@
   ],
   "625f25278bc683ba": "選択した環境 (利用不可)",
   "e69e34d4f44d4136": "組み込み",
-  "315a1dd748b5af60": "Routes questions, tasks and updates, merges proposals and summarizes reviews.",
-  "22e18a62399d020f": "Coordinator",
-  "0fd2b1fd6bde050e": "Planner A",
-  "9bc3fe2dda9d9ca1": "Planner and reviewer A",
+  "f1bad0303cf3815b": "依頼を振り分け、双方の意見をまとめて方針を決め、結果を計画と照合します。",
   "c447b91a9f3940da": "Proposes a plan and checks requirements and scope.",
-  "8d255c0e3f52dfb7": "Planner B",
-  "ccf29e6f6c7cc1ce": "Planner and reviewer B",
   "efa60026efae6719": "Challenges assumptions and checks edge cases and regressions.",
+  "1ee675c480c059c3": "決定した計画を一度実行し、根拠を報告します。ファイルを編集できます。",
+  "b75ef1f0199eb0c4": "依頼があった場合のみ、Feishu 文書の下書き、作成、更新を行います。",
   "b725d5af5e6ac805": "Worker",
-  "b1a5c13a1195c0af": "Implements the agreed plan and fixes rejected work. Can edit files.",
+  "d3fc53f772852284": "文書作成者",
   "69073d5cddd46da0": "Independent verifier",
   "f283fddd842a1296": "UI designer · Auto",
-  "c78fc247500bc91b": "Run extra checks in a new thread before A and B review the result.",
   "d51834909af2979e": "Verification model",
   "0bb2093d2afb538a": "Checks the result in a separate thread and collects evidence.",
-  "ce5143cb85394931": "Separate review models",
-  "35d5ecab060293c5": "Select a different pair for final review. By default the planning models return in new threads.",
   "ecc3b365efce4530": "Reviewer A",
-  "c6607a5a0d70e898": "Grades the evidence and checks B’s findings.",
   "b295c1e4d2bc2459": "Reviewer B",
-  "fe3d56dd1ce7e22d": "Reviews independently and checks A’s findings. Both must pass.",
   "0c01f940169b0c7c": "Connect to the local desktop server to configure roles.",
   "3888631bce622cd3": "Model unavailable. Choose another model.",
   "353ab1a9f55402d1": ["Reasoning effort for ", ["title"]],
+  "fad2dd3acb9597e8": [["title"], " の権限"],
   "5f8fb8391b189809": "Edit additional instructions",
   "2ca1cb7328cd0a09": "Add role instructions",
   "747547e310231570": ["Instructions for ", ["title"]],
@@ -20204,7 +20234,7 @@
   "c53b3666d8c810a8": "Remove keys before saving instructions.",
   "05aaa70aab3baa67": "Workflow presets",
   "0c403438e48d7bc2": "Changes save on this device and apply to new tasks sent from the composer. Running tasks keep their roles.",
-  "84f2a95147d85a8b": "Each role uses its own provider’s CLI and enabled MCP tools. Only the worker is instructed to edit files.",
+  "51cae3317e30621d": "各役割は既定でフルアクセスです。事前確認が必要な役割は権限を制限してください。",
   "9e7f4cc910d85957": "Enable Workflows in Labs",
   "c52939372515a565": "Reset roles",
   "288fad92b98fce91": "Workflow preset",
@@ -20212,11 +20242,7 @@
   "f57f53a4cd075b4f": "Remove preset",
   "243922508cd718a0": "New preset name",
   "29ed25b833425267": "Save a copy",
-  "f08e51c1b0084734": "Run settings",
-  "b4fecc74452f3d5f": "Maximum rounds",
-  "8b4a9c5c272e4ab3": "One signed assignment counts as one round. Read-only questions and minor adjustments do not use another round.",
   "7adc53036760a4fa": "Core roles",
-  "ac64768792eb1b51": "A and B review the plan and the result in separate threads. Both must pass.",
   "2f56e54543a91418": "Optional roles",
   "8503b233393be865": "UI designer",
   "6afeccfb7568d85e": "Automatic adds a design pass when both planners identify layout or interaction work.",
@@ -20224,6 +20250,7 @@
   "377da7887be75a56": "Advanced role settings",
   "e9d6907d6ab8b9ea": "Designer model",
   "14b0effe4d6c251d": "Proposes layout, interaction states and visual checks before the plan is merged.",
+  "3746195f4d320116": "主査が結果を確認する前に独立した検証を行います。",
   "cddc988a3dec56bf": "ベースブランチが追跡しているリモートブランチの最新コミットを使用します (名前が異なる場合も含む)。それ以外の場合は origin 上の同名ブランチを使用します。そのリモートブランチがない場合はローカルブランチを使用します。",
   "16c4d5f3c37666d0": "「新しいワークツリーをリモートから開始」をデフォルトにリセット",
   "d013fecdabd3c75f": "デフォルトで新しいワークツリーをリモートから開始",
@@ -21518,18 +21545,47 @@
   "034099202926ab1d": "30 日間",
   "c641e18bae73f231": "90 日間",
   "9fce723adcf02071": "Use up to 6,000 characters and remove keys and secret references.",
-  "66e3133cfe4e6f9b": "Update received. The coordinator will route it after the current step.",
+  "136cee089efe3d8a": "前回の結果に機密情報が含まれる可能性があります。引き継がずに新しいチャットを開始してください。",
+  "499f25d8d9ee76e3": "次のステップで補足を処理します。",
   "1703bf17b22d9915": "This task is no longer accepting changes. Your text is still here.",
   "fda094ad4c0a3841": "Update unconfirmed. Retry the same text to avoid a duplicate.",
-  "5aecd0ffb5d2819e": "Read-only question · Worker",
-  "492b0ee5dae9958f": "Full review · Plan, work and verify",
-  "e47c299b46d22235": "Minor adjustment · Same worker, then result review",
+  "3dad7a380176f007": "総合チャット",
+  "00374d9fac55c457": "主査が判断中",
+  "5f2167ba6f61227c": "以前のメッセージ",
+  "92871b4cf7241578": "判断の記録なし",
+  "eb9ba4217dc8890d": "文書作成者 · Feishu 文書の作成または更新",
+  "14ca873a60ce7eee": "文書作成者 · 下書きのみ、アップロードなし",
+  "e94eeaaf789dcb9a": "前回の実行",
+  "182b54eb790783bb": "単一モデルでチャット",
+  "cad6fa8c403e96fc": "メッセージの振り分け",
+  "c2b159549348f2eb": "主査の決定",
+  "7f07691946a7f982": "軽微な変更 · 同じ実行担当",
+  "9bac6872eefe14d7": "結果の確認",
+  "ae34c40c4287c539": "上下に表示",
+  "77b3ecd64834902a": "左右に表示",
+  "c7319fe00776d6f0": "レビュアー A のみ",
+  "5424e6080b7ea23a": "レビュアー B のみ",
+  "fb5e5ebe2f328082": "実行手順",
+  "74afd78eb658f6e1": "ステップを選ぶと個別のチャットが開きます。この画面は現在の進捗を表示し続けます。",
+  "be0c161c8a8fa711": "現在のステップ",
   "692f36c4986fb6e4": "Update requirements",
+  "92c871b55fba50af": "この結果についてさらに質問…",
+  "eac1b75b329d32e4": "進捗を聞く、またはタスクを変更…",
   "2f70f8815d1fb0c6": "Describe what should change or replace an earlier requirement…",
   "47706aa943be699c": "Use Adjust in the open question to revise the plan.",
-  "fa21242309b1dc15": "Minor changes go to the same worker after the current step. A new goal or acceptance criteria require another plan review.",
+  "5c8d365adf42a455": "主担当が前回の結果を参考に新たに実行します。",
+  "1b3f32e18e2d9f43": "現在のステップが終わると、主査が各メッセージを確認します。",
   "1b88033bee5a9d4e": "Submitting…",
+  "4daf6cd7b3c94069": "会話を続ける",
+  "e0f03d49d346c82f": "ワークフローに送信",
   "12dc4b4e3d4a2feb": "Submit update",
+  "9ca0af927310e9c0": "転送待ち",
+  "976491e1449d8f3c": "1 人のレビュアーが受信",
+  "3d5a4cec98aaf2a6": "転送済み、返信待ち",
+  "0616952204ad08b1": "返信あり",
+  "789953967571d96e": "新しい要件に更新済み",
+  "bc6a20171e46bdfb": "転送の記録なし",
+  "e3c6175849ab6d8a": "直接回答",
   "ce090394867122c2": "保存せずに移動しますか？このファイルへの変更は失われます。",
   "b2b0196ed100a298": "未保存の変更",
   "e2c568e32501dd8e": "保存済み、実行中",
@@ -21752,6 +21808,9 @@
   "e5f0a740f34abf81": "実行を開く",
   "b64bad46b0393fcc": "実行を読む",
   "8779da9f65deb1b4": "絞り込み",
+  "232be529e2b4c6e0": "ワークフロー一覧の幅を変更",
+  "1cec2142bdf2b058": "ロール別チャットの幅を変更",
+  "1aad60af813ad03d": "ドラッグで幅を変更、ダブルクリックで元に戻します。",
   "115c69de3202f664": "開く",
   "a7cada74ffde72c4": [
     [
@@ -22643,10 +22702,22 @@
   "99787fcc8906b220": "絵文字",
   "9f218771174cc38d": "モノグラム",
   "d181b3bad4079daa": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックを作成しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックを作成しました"]
+      }
+    ]
   ],
   "e7c9da1231bedb7a": [
-    ["count", "plural", { "other": [["count"], " 件の T3 フィードバックの作成を試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], " 件の T3 フィードバックの作成を試みました"]
+      }
+    ]
   ],
   "99d5c1ebf7b55fa5": [
     [
@@ -22663,10 +22734,22 @@
     ]
   ],
   "7691b8f075264bbf": [
-    ["count", "plural", { "other": ["T3 ツールを ", ["count"], " 回検索しました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールを ", ["count"], " 回検索しました"]
+      }
+    ]
   ],
   "8da6d26f2524bdc3": [
-    ["count", "plural", { "other": ["T3 ツールの検索を ", ["count"], " 回試みました"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 ツールの検索を ", ["count"], " 回試みました"]
+      }
+    ]
   ],
   "0bbbf11cb77ddc50": [
     [
@@ -22741,14 +22824,33 @@
   "a0a40e4f3b7652dd": [["label"], "の項目"],
   "6bfbb7478e35f0f6": "辞書",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" (", { "i": 3, "v": "v" }, " 経由)"] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " (",
+        {
+          "i": 3,
+          "v": "v"
+        },
+        " 経由)"
+      ]
+    }
   ],
   "1d39176684bf17b3": "スキルの指示を挿入できませんでした。読み取り可能な完全なローカルスキルファイルを選択してください。",
   "b551a0ec0d89adbd": "The task cannot be sent yet. Check the project, connection and task text.",
   "ee0ea689cfc378de": "Limit the task to 16,000 characters.",
+  "fe8216bb705270cd": [
+    "ローカルワークフローがリクエストを拒否しました（HTTP ",
+    ["_gt_1"],
+    "）。入力内容は保持されています。"
+  ],
   "b7bdfe500598f640": "Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.",
-  "7ffb582da160b155": "Dual review started. Open Workflows to follow it.",
+  "013cc5412a1ffce5": "ワークフローを開始しました",
   "c626556267b04869": "音声入力は送信されませんでした。元の下書きのキーを安全に保存するか削除してから、もう一度送信してください。",
   "215ec8bfe5df602c": "スキルの指示をまだこのメッセージに挿入しています。",
   "3f03e263cdc77407": "下書きに表示されたら、もう一度送信してください。",
@@ -22769,11 +22871,21 @@
     " オーナーの設定に従います。"
   ],
   "a21254b9f28477f8": [["repository"], " の ", ["label"], " アカウント"],
-  "ee6b90e6f14ca6b5": ["デフォルト（", { "t": "RedactedLogin", "i": 1 }, "）"],
+  "ee6b90e6f14ca6b5": [
+    "デフォルト（",
+    {
+      "t": "RedactedLogin",
+      "i": 1
+    },
+    "）"
+  ],
   "affaa9baf4210546": "デフォルト",
   "9074ac3bf0bf490a": [
     "このログインはサインインしていないため、",
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " はデフォルトのアカウントを使用します。"
   ],
   "4e1b110c75783939": "上書きを解除",

@@ -1,9 +1,5 @@
-import {
-  duplicateReviewModels,
-  useReviewProfiles,
-  reviewAssignments,
-  reviewTask,
-} from "./dualReviewRoles";
+import { duplicateReviewModels, useReviewProfiles, reviewTask } from "./dualReviewRoles";
+import { rememberReviewOrigin } from "../workflows/reviewContext";
 import { DualReviewControls } from "./DualReviewControls";
 import {
   isReviewDesktop,
@@ -1322,9 +1318,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       ? undefined
       : clampManagedRuntimeMode(managedPolicy, compatibleRuntimeMode, compatibleRuntimeModes);
 
+  // Only the lead is needed to answer a question. Other roles are resolved on dispatch.
+  const leadSelection = reviewProfile.roles.coordinator.selection;
+  const leadEntry =
+    review && providerInstanceEntries.find((item) => item.instanceId === leadSelection.instanceId);
   const providerSendBlockReason = getAntigravitySendBlockReason(
-    selectedProviderEntry?.snapshot,
-    selectedModel,
+    review ? leadEntry?.snapshot : selectedProviderEntry?.snapshot,
+    review ? leadSelection.model : selectedModel,
     m,
   );
   const sendDisabledReason =
@@ -2495,19 +2495,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       : review && duplicateReviewModels(reviewProfile)
         ? gt`Choose different models for A and B in each pair.`
         : review &&
-            Object.entries(reviewAssignments(reviewProfile)).some(([name, { selection }]) => {
-              if (name === "designer" && reviewProfile.ui === "auto") return false;
-              const entry = providerInstanceEntries.find(
-                (item) => item.instanceId === selection.instanceId,
-              );
-              return (
-                !entry?.enabled ||
-                !entry.isAvailable ||
-                !modelOptionsByInstance
-                  .get(selection.instanceId)
-                  ?.some((item) => item.slug === selection.model && !item.isUnavailable)
-              );
-            })
+            (!leadEntry?.enabled ||
+              !leadEntry.isAvailable ||
+              !modelOptionsByInstance
+                .get(leadSelection.instanceId)
+                ?.some((item) => item.slug === leadSelection.model && !item.isUnavailable))
           ? gt`A workflow model is unavailable. Check Workflow roles.`
           : null;
   const goalIssue = (value: string) => {
@@ -2986,14 +2978,26 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setReviewDraft(owner, pending);
     const run = await launchReview(draft, value, reviewProfile).catch(() => null);
     if (useReviewDrafts.getState().get(owner) !== pending) return;
-    if (!run) {
+    if (typeof run !== "string") {
+      const status = run?.rejected;
       setReviewDraft(owner, draft);
       toastManager.add({
         type: "error",
-        title: gt`Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.`,
+        title: status
+          ? gt`The local workflow rejected this request (HTTP ${status}). Your text is still here.`
+          : gt`Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.`,
       });
       return;
     }
+    if (activeProjectId)
+      rememberReviewOrigin(run, {
+        environmentId,
+        projectId: activeProjectId,
+        source:
+          typeof composerDraftTarget === "string"
+            ? { draftId: composerDraftTarget }
+            : { threadId: composerDraftTarget.threadId },
+      });
     const current = composerMountedRef.current && composerDraftTargetKeyRef.current === owner;
     const unchanged = readComposerDraftPrompt(composerDraftTarget) === value;
     if (unchanged) {
@@ -3005,7 +3009,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (!current || !unchanged || promptRef.current !== value) {
       toastManager.add({
         type: "success",
-        title: gt`Dual review started. Open Workflows to follow it.`,
+        title: gt`Workflow started`,
       });
       return;
     }

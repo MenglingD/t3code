@@ -4,5 +4,10 @@
     "types": ["node"],
     "lib": ["ESNext", "esnext.disposable"]
   },
-  "include": ["workflows/**/*.ts", "../evals/workflow-authoring/fixtures/globals.d.ts"]
+  // The workflow API imports shared markdown types, including the inlineMath augmentation.
+  "include": [
+    "workflows/**/*.ts",
+    "../evals/workflow-authoring/fixtures/globals.d.ts",
+    "../packages/shared/src/markdownMath.ts"
+  ]
 }
