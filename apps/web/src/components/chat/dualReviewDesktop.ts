@@ -1,4 +1,6 @@
 import { create } from "zustand";
+import * as Schema from "effect/Schema";
+import { useLocalStorage, writeLocalStorageValue } from "../../hooks/useLocalStorage";
 import { randomUUID } from "~/lib/utils";
 import {
   defaultPresetId,
@@ -23,7 +25,24 @@ export type ReviewDraft = ReviewOptions & {
 // The composer can remount when moving between drafts. Keep the mode tied to its original draft.
 export const useReviewDrafts = create<ReadonlyMap<string, ReviewDraft>>(() => new Map());
 
+const Mode = Schema.NullOr(
+  Schema.Struct({ key: Schema.String, preset: Schema.String, approvePlan: Schema.Boolean }),
+);
+const modeKey = (owner: string) => "t3code:dual-review:mode:" + owner;
+export function useReviewMode(owner: string, project: string | null | undefined) {
+  const [saved] = useLocalStorage(modeKey(owner), null, Mode);
+  const current = useReviewDrafts((state) => state.get(owner));
+  return current ?? (saved && project ? { ...saved, project, busy: false } : null);
+}
 export function setReviewDraft(owner: string, value: ReviewDraft | null) {
+  if (!value?.busy)
+    writeLocalStorageValue(
+      modeKey(owner),
+      value ? { key: value.key, preset: value.preset, approvePlan: value.approvePlan } : null,
+      null,
+      Mode,
+      { keepRejected: true },
+    );
   const next = new Map(useReviewDrafts.getState());
   if (value) next.set(owner, value);
   else next.delete(owner);
@@ -53,11 +72,13 @@ export async function launchReview(
   prompt: string,
   profile: ReviewProfile,
   previous?: { runId: string; context: string },
+  chat?: { chatThreadId: string; chatContext?: string },
 ) {
   const task = reviewTask(prompt);
   if (!task?.goal) return null;
   return postReview({
     key: draft.key,
+    ...chat,
     preset: draft.preset,
     ...(previous ? { previous } : {}),
     roles: reviewAssignments(profile),

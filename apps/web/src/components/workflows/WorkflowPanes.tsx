@@ -37,7 +37,7 @@ export function useWorkflowPanes(wide: boolean, review: boolean, threadOpen: boo
   return { observe, list: wide ? list : null, thread: beside ? thread : null };
 }
 
-function usePane({
+export function usePane({
   label,
   ...options
 }: Parameters<typeof useResizableWidth>[0] & { label: string }) {

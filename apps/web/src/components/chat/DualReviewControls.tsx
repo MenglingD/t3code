@@ -1,13 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ProviderInstanceId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import {
-  CheckIcon,
-  ChevronRightIcon,
-  SlidersHorizontalIcon,
-  WorkflowIcon,
-  XIcon,
-} from "lucide-react";
+import { CheckIcon, ChevronRightIcon, SlidersHorizontalIcon, WorkflowIcon } from "lucide-react";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -190,7 +184,6 @@ export function DualReviewControls({
   label,
   onSettings,
   onChange,
-  onClose,
   reason,
   isGoal,
 }: {
@@ -198,7 +191,6 @@ export function DualReviewControls({
   label: string;
   onSettings: () => void;
   onChange: (options: Partial<ReviewOptions>) => void;
-  onClose: () => void;
   reason: string | null;
   isGoal: boolean;
 }) {
@@ -212,7 +204,7 @@ export function DualReviewControls({
       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <SharedTooltipTrigger
           render={<span className="flex min-w-0 max-w-48 items-center gap-1.5 font-medium" />}
-          label={gt`Independent task in ${{ project: draft.project }}. No chat history is included. The worker can edit files.`}
+          label={gt`Continue in ${{ project: draft.project }} with recent chat context. The worker can edit files.`}
         >
           <WorkflowIcon aria-hidden className="size-3.5 shrink-0 text-primary" />
           <span className="truncate">{label}</span>
@@ -233,15 +225,6 @@ export function DualReviewControls({
           <SlidersHorizontalIcon aria-hidden className="size-3.5" />
           {gt`Workflow roles`}
         </Link>
-        <Button
-          type="button"
-          size="icon-micro"
-          variant="ghost-muted"
-          aria-label={gt`Return to normal chat`}
-          onClick={onClose}
-        >
-          <XIcon />
-        </Button>
       </div>
       {draft.busy ? (
         <span role="status">{gt`Starting workflow…`}</span>

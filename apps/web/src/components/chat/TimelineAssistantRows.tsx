@@ -1,3 +1,4 @@
+import { ReviewMessageLink, ReviewWorkerProgress } from "../workflows/ReviewPanel";
 import { ReadAloudButton, toastReadAloudError } from "./ReadAloudButton";
 import {
   clearReadAloudHover,
@@ -54,62 +55,78 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
     <>
       <div className="relative min-w-0 px-1 py-0.5">
         <MessageAuthorHeading>T3 Code</MessageAuthorHeading>
-        <div
-          data-thread-find-text="true"
-          ref={readAloudHighlightRoot(readAloudId)}
-          onMouseMove={(event) => hoverReadAloudWord(readAloudId, event.nativeEvent)}
-          onMouseLeave={() => clearReadAloudHover(readAloudId)}
-          onClick={(event) => {
-            const reading = jumpReadAloudOnClick(readAloudId, text, event.nativeEvent);
-            if (reading)
-              void reading.then(() => toastReadAloudError(readAloudId, gt`Could not read aloud`));
-          }}
-        >
-          <AssistantCitationSource
-            messageId={row.message.id}
-            {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
-            itemKey={row.id}
-            request={ctx.citationRequest}
-            listRef={ctx.listRef}
+        {row.message.review && ctx.threadRef && (
+          <ReviewMessageLink
+            thread={ctx.threadRef}
+            id={row.message.review.runId}
+            live={row.message.review.progress}
+            stage={messageText}
+          />
+        )}
+        {row.message.review?.worker && (
+          <ReviewWorkerProgress
+            environmentId={ctx.activeThreadEnvironmentId}
+            worker={row.message.review.worker}
+          />
+        )}
+        {!row.message.review?.progress && (
+          <div
+            data-thread-find-text="true"
+            ref={readAloudHighlightRoot(readAloudId)}
+            onMouseMove={(event) => hoverReadAloudWord(readAloudId, event.nativeEvent)}
+            onMouseLeave={() => clearReadAloudHover(readAloudId)}
+            onClick={(event) => {
+              const reading = jumpReadAloudOnClick(readAloudId, text, event.nativeEvent);
+              if (reading)
+                void reading.then(() => toastReadAloudError(readAloudId, gt`Could not read aloud`));
+            }}
           >
-            <ChatMarkdown
-              text={messageText}
-              renderInsights
-              previewMarkdownFences
-              cwd={ctx.markdownCwd}
-              agentDirectories={() => {
-                const { threadRef, markdownCwd } = ctx;
-                const reply = row.projectedItem;
-                if (!threadRef || !reply || !markdownCwd) return [];
-                const items = readThreadTurnItems(threadRef);
-                const visited = agentWorkingDirectories(items, reply, markdownCwd);
-                return [
-                  () => visited,
-                  async () =>
-                    agentDelegateWorktrees(
-                      items,
-                      reply,
-                      [markdownCwd, ...visited],
-                      await readEnvironmentThreadsWithFamily(
-                        threadRef.environmentId,
-                        reply.sourceThreadId,
+            <AssistantCitationSource
+              messageId={row.message.id}
+              {...(ctx.threadRef ? { threadRef: ctx.threadRef } : {})}
+              itemKey={row.id}
+              request={ctx.citationRequest}
+              listRef={ctx.listRef}
+            >
+              <ChatMarkdown
+                text={messageText}
+                renderInsights
+                previewMarkdownFences
+                cwd={ctx.markdownCwd}
+                agentDirectories={() => {
+                  const { threadRef, markdownCwd } = ctx;
+                  const reply = row.projectedItem;
+                  if (!threadRef || !reply || !markdownCwd) return [];
+                  const items = readThreadTurnItems(threadRef);
+                  const visited = agentWorkingDirectories(items, reply, markdownCwd);
+                  return [
+                    () => visited,
+                    async () =>
+                      agentDelegateWorktrees(
+                        items,
+                        reply,
+                        [markdownCwd, ...visited],
+                        await readEnvironmentThreadsWithFamily(
+                          threadRef.environmentId,
+                          reply.sourceThreadId,
+                        ),
                       ),
-                    ),
-                ];
-              }}
-              threadRef={ctx.threadRef ?? undefined}
-              isStreaming={Boolean(row.message.streaming)}
-              streamingId={row.message.id}
-              lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
-              skills={ctx.skills}
-              headingLevelOffset={MESSAGE_HEADING_LEVEL}
-              onUseArtifactTemplate={ctx.onUseArtifactTemplate}
-              onRunShellCommand={ctx.onRunShellCommand}
-              onImageExpand={ctx.onImageExpand}
-              mediaSizes={row.message.mediaSizes}
-            />
-          </AssistantCitationSource>
-        </div>
+                  ];
+                }}
+                threadRef={ctx.threadRef ?? undefined}
+                isStreaming={Boolean(row.message.streaming)}
+                streamingId={row.message.id}
+                lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
+                skills={ctx.skills}
+                headingLevelOffset={MESSAGE_HEADING_LEVEL}
+                onUseArtifactTemplate={ctx.onUseArtifactTemplate}
+                onRunShellCommand={ctx.onRunShellCommand}
+                onImageExpand={ctx.onImageExpand}
+                mediaSizes={row.message.mediaSizes}
+              />
+            </AssistantCitationSource>
+          </div>
+        )}
         {!row.showAssistantMeta &&
         !row.assistantMetaBelow &&
         row.projectedItem?.item.status === "interrupted" ? (
@@ -117,7 +134,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
             <AssistantStatusBadge status="interrupted" />
           </div>
         ) : null}
-        {row.showAssistantMeta ? (
+        {row.showAssistantMeta && !row.message.review?.progress ? (
           <AssistantMessageMeta
             className="mt-1.5"
             projectedItem={row.projectedItem}

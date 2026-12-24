@@ -1,10 +1,22 @@
+import * as DateTime from "effect/DateTime";
 import { duplicateReviewModels, useReviewProfiles, reviewTask } from "./dualReviewRoles";
-import { rememberReviewOrigin } from "../workflows/reviewContext";
+import { rememberReviewOrigin, reviewHistory } from "../workflows/reviewContext";
+import {
+  linkReview,
+  recentChat,
+  reviewCanReceive,
+  showReviewPanel,
+} from "../workflows/reviewConversation";
+import type { ReviewConversation } from "../workflows/useReviewConversation";
+import { sendUpdate } from "../workflows/ReviewChange";
+import { threadEnvironment, environmentThreadDetails } from "../../state/threads";
+import { useOrchestrationCommand } from "../../state/use-orchestration-command";
 import { DualReviewControls } from "./DualReviewControls";
 import {
   isReviewDesktop,
   launchReview,
   newReviewDraft,
+  useReviewMode,
   setReviewDraft,
   useReviewDrafts,
 } from "./dualReviewDesktop";
@@ -153,6 +165,7 @@ import {
   type ComposerFileAttachment,
   type ComposerImageAttachment,
   type DraftId,
+  finalizePromotedDraftThreadByRef,
   composerFileNeedsReattach,
   composerDraftHasNonPromptContent,
   composerDraftHasUserContent,
@@ -264,7 +277,7 @@ import {
 import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
 import { useThreadContextDrop, threadContextDropTargetProps } from "./threadContextDrag";
 import { droppedThreadContextRecord } from "./threadContextDrop.logic";
-import { readThreadShell } from "~/state/entities";
+import { readThreadShell, waitForThreadShell } from "~/state/entities";
 import { useLinkedEnvironments } from "~/state/peerLinks";
 import { encodeComposerContextFragment } from "@t3tools/shared/composerContextClipboard";
 import type {
@@ -569,6 +582,8 @@ export interface ChatComposerProps {
   reportedModelSelection?: ModelSelection | null;
   activeProjectId: ProjectId | null;
   dualReviewProject?: string | null;
+  reviewConversation?: ReviewConversation;
+  onReviewStart?: (() => void) | undefined;
   projectName?: string | undefined;
 
   compactThreadUnavailable: boolean;
@@ -840,7 +855,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
   const reviewCatalog = useReviewProfiles();
-  const review = useReviewDrafts((drafts) => drafts.get(composerDraftTargetKey));
+  const review = useReviewMode(composerDraftTargetKey, props.dualReviewProject);
+  const createReviewChat = useOrchestrationCommand(threadEnvironment.create, {
+    reportFailure: false,
+  });
+  const runningReview = props.reviewConversation?.active;
+  const lastReview = props.reviewConversation?.latest;
   const activePreset = reviewCatalog.profiles.find((item) => item.id === review?.preset);
   const reviewProfile = (activePreset ?? reviewCatalog.current).profile;
   const canStartReview = useEnvironmentScope(environmentId, AuthTerminalOperateScope);
@@ -2520,6 +2540,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return gt`Choose a worker that supports /goal or remove the command.`;
   };
   const reviewReason =
+    (review && props.reviewConversation?.loading ? gt`Loading the run…` : null) ??
+    (review && runningReview && !reviewCanReceive(runningReview) ? gt`Open run` : null) ??
     reviewBlock ??
     reviewModelProblem ??
     (review ? goalIssue(prompt) : null) ??
@@ -2945,11 +2967,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
   const startDualReview = async () => {
     const owner = composerDraftTargetKey;
-    const draft = useReviewDrafts.getState().get(owner);
-    if (!draft || draft.busy || draft !== review) return;
+    const draft = review;
+    if (
+      !draft ||
+      draft.busy ||
+      useReviewDrafts.getState().get(owner)?.busy ||
+      !activeProjectId ||
+      !activeThread
+    )
+      return;
     const value = promptRef.current;
     const goal = value.trim();
     const problem =
+      (runningReview && goal.length > 6000
+        ? gt`Use up to 6,000 characters and remove keys and secret references.`
+        : null) ??
       reviewReason ??
       goalIssue(value) ??
       (submissionBlocked ||
@@ -2976,46 +3008,141 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (notifyIfDraftWorkPending(attachmentTargetKey, m)) return;
     const pending = { ...draft, busy: true };
     setReviewDraft(owner, pending);
-    const run = await launchReview(draft, value, reviewProfile).catch(() => null);
-    if (useReviewDrafts.getState().get(owner) !== pending) return;
-    if (typeof run !== "string") {
-      const status = run?.rejected;
-      setReviewDraft(owner, draft);
-      toastManager.add({
-        type: "error",
-        title: status
-          ? gt`The local workflow rejected this request (HTTP ${status}). Your text is still here.`
-          : gt`Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.`,
+    const fail = (title: string) => {
+      if (useReviewDrafts.getState().get(owner) === pending) setReviewDraft(owner, draft);
+      toastManager.add({ type: "error", title });
+    };
+    const threadRef = routeThreadRef;
+    const threadKey = scopedThreadKey(threadRef);
+    const wasDraft = typeof composerDraftTarget === "string";
+    if (wasDraft && !readThreadShell(threadRef)) {
+      const created = await createReviewChat({
+        environmentId,
+        input: {
+          threadId: threadRef.threadId,
+          projectId: activeProjectId,
+          title: goal.split("\n")[0]!.slice(0, 90),
+          modelSelection: selectedModelSelection,
+          runtimeMode: compatibleRuntimeMode,
+          interactionMode: activeThread.interactionMode,
+          branch: activeThread.branch,
+          worktreePath: null,
+        },
       });
+      if (created._tag !== "Success" && !readThreadShell(threadRef)) {
+        fail(gt`The task cannot be sent yet. Check the project, connection and task text.`);
+        return;
+      }
+    }
+    const shell = wasDraft
+      ? await waitForThreadShell(threadRef).then(() => readThreadShell(threadRef))
+      : activeThread;
+    if (
+      !shell ||
+      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||
+      !readEnvironmentScope(environmentId, AuthTerminalOperateScope) ||
+      shell.projectId !== activeProjectId ||
+      shell.worktreePath ||
+      shell.workflowRun ||
+      shell.archivedAt ||
+      shell.deletedAt
+    ) {
+      fail(gt`Enable Workflows and select an existing local project on its current branch.`);
       return;
     }
-    if (activeProjectId)
-      rememberReviewOrigin(run, {
-        environmentId,
-        projectId: activeProjectId,
-        source:
-          typeof composerDraftTarget === "string"
-            ? { draftId: composerDraftTarget }
-            : { threadId: composerDraftTarget.threadId },
-      });
+    const switchedToServer = () => {
+      if (!wasDraft) return;
+      setReviewDraft(owner, null);
+      finalizePromotedDraftThreadByRef(threadRef);
+    };
+    const visible = appAtomRegistry.get(environmentThreadDetails.visibleTurnItemsAtom(threadRef));
+    const fresh = visible.findLast(
+      (row) => row.item.type === "user_message" && row.item.freshContext,
+    );
+    const reset =
+      !!fresh &&
+      (!lastReview?.run.endedAt ||
+        DateTime.toEpochMillis(fresh.item.startedAt ?? fresh.item.updatedAt) >
+          Date.parse(lastReview.run.endedAt));
+    const before =
+      lastReview?.run.endedAt && !reset ? reviewHistory(lastReview.run, lastReview.steps) : null;
+    if (
+      !runningReview &&
+      before &&
+      (detectPastedSecrets(before) || pastedSecretReferenceFiles(before).length)
+    ) {
+      fail(gt`The previous result may contain a secret. Start a new chat without that context.`);
+      return;
+    }
+    const history = recentChat(visible, lastReview?.run.endedAt ?? undefined);
+    const update = runningReview
+      ? await sendUpdate(environmentId, runningReview.run.runId, draft.key, value).catch(
+          () => "unknown" as const,
+        )
+      : null;
+    const result = runningReview
+      ? update === "queued"
+        ? runningReview.run.runId
+        : typeof update === "number"
+          ? { rejected: update }
+          : null
+      : await launchReview(
+          draft,
+          value,
+          reviewProfile,
+          before && lastReview ? { runId: lastReview.run.runId, context: before } : undefined,
+          {
+            chatThreadId: threadRef.threadId,
+            ...(history ? { chatContext: history } : {}),
+          },
+        ).catch(() => null);
+    if (typeof result !== "string") {
+      const status = result?.rejected;
+      fail(
+        status
+          ? gt`The local workflow rejected this request (HTTP ${status}). Your text is still here.`
+          : update === "closed"
+            ? gt`This task is no longer accepting changes. Your text is still here.`
+            : gt`Start unconfirmed. Your draft is saved. Check Workflows or retry the same task.`,
+      );
+      if (wasDraft) {
+        setReviewDraft(threadKey, draft);
+        switchedToServer();
+      }
+      return;
+    }
+    rememberReviewOrigin(result, {
+      environmentId,
+      projectId: activeProjectId,
+      source: { threadId: threadRef.threadId },
+    });
+    props.reviewConversation?.received(result, runningReview ? draft.key : "", goal);
+    linkReview(threadRef, result);
     const current = composerMountedRef.current && composerDraftTargetKeyRef.current === owner;
     const unchanged = readComposerDraftPrompt(composerDraftTarget) === value;
-    if (unchanged) {
-      setComposerDraftPrompt(composerDraftTarget, "");
-      setReviewDraft(owner, null);
-    } else {
-      setReviewDraft(owner, { ...draft, key: randomUUID() });
-    }
-    if (!current || !unchanged || promptRef.current !== value) {
+    if (unchanged) setComposerDraftPrompt(composerDraftTarget, "");
+    setReviewDraft(threadKey, { ...draft, key: randomUUID() });
+    showReviewPanel(threadRef, result);
+    switchedToServer();
+    if (!current) {
       toastManager.add({
         type: "success",
-        title: gt`Workflow started`,
+        title: update === "queued" ? gt`Update queued for the next step.` : gt`Workflow started`,
       });
       return;
     }
-    promptRef.current = "";
-    onTypingGuardSend();
-    void navigate({ to: "/workflows", search: { env: environmentId, run } });
+    props.onReviewStart?.();
+    if (unchanged && promptRef.current === value) {
+      promptRef.current = "";
+      onTypingGuardSend();
+    }
+    if (wasDraft)
+      void navigate({
+        to: "/$environmentId/$threadId",
+        params: buildThreadRouteParams(threadRef),
+        replace: true,
+      });
+    else scheduleComposerFocus();
   };
 
   const submitComposerRef = useRef<
@@ -3525,10 +3652,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                         ? { ...review, preset: selected, key: randomUUID() }
                         : newReviewDraft(reviewProject, selected),
                     );
+                    if (lastReview) props.onReviewStart?.();
+                    showReviewPanel(
+                      routeThreadRef,
+                      runningReview?.run.runId ?? lastReview?.run.runId ?? null,
+                    );
                     setIsComposerModelPickerOpen(false);
                     scheduleComposerFocus();
                   } else {
                     setReviewDraft(composerDraftTargetKey, null);
+                    showReviewPanel(routeThreadRef, null);
                   }
                 },
               }
@@ -5309,10 +5442,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   onChange={(options) =>
                     setReviewDraft(composerDraftTargetKey, { ...review, ...options })
                   }
-                  onClose={() => {
-                    setReviewDraft(composerDraftTargetKey, null);
-                    scheduleComposerFocus();
-                  }}
                 />
               )}
               <div className="contents" inert={speechInput.freezesEditor || undefined}>

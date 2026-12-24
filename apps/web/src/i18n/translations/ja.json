@@ -8978,6 +8978,7 @@
   "8656ced750c95ac4": "A workflow model is unavailable. Check Workflow roles.",
   "620a407beb426809": "Enter /goal followed by an objective. Manage existing goals in the worker thread.",
   "c99cbe5217790fab": "Choose a worker that supports /goal or remove the command.",
+  "2f5a7fc2b59e90be": "実行を読み込み中…",
   "7fd9ef443705bfd7": "Dual review accepts plain text only. Remove attachments, references and keys first.",
   "27462e1470f4846e": "音声入力を準備しています",
   "3711f35d0ee40449": "添付したコンテキストをまだこのメッセージに取り込んでいます。",
@@ -9352,12 +9353,11 @@
   "c3c908dbd23cc9b6": "Workflow definitions",
   "8b9a9706b5709d87": "主査",
   "b1f5a54f045175e3": "Workflow roles",
-  "726308ccc5686f20": [
-    "Independent task in ",
+  "fa4e0970339f4761": [
+    "",
     ["project"],
-    ". No chat history is included. The worker can edit files."
+    " で直近の会話を引き継ぎます。実行者はファイルを編集できます。"
   ],
-  "17f1262c9f806a81": "Return to normal chat",
   "720662a69ffd8303": "ワークフローを開始中…",
   "df162faef48f2f69": "Approve plan first",
   "2c283e575bd29741": "メディア",
@@ -11047,6 +11047,7 @@
   "b9d6cc05ed639b3c": "この下書きは利用可能なプロジェクトを指していません。",
   "6526628c1a28d2a6": "このメッセージの準備中に下書きが変更されました。内容を確認して、もう一度送信してください。",
   "513b28420718a6d7": "新しいワークツリーのモードで送信する前に、ベースブランチを選択してください。",
+  "44c5d5bd0898dc3e": "ワークフローの結果",
   "6a9c2e98a1163321": "送信する前に、失敗したアップロードを再試行または削除してください。",
   "95954cda3130bded": "承認のフィードバックは、添付ファイルや追加のコンテキストなしで送信してください。",
   "71ee8b6390cd3633": "準備ができたら、もう一度送信してください。",
@@ -21555,8 +21556,9 @@
   "92871b4cf7241578": "判断の記録なし",
   "eb9ba4217dc8890d": "文書作成者 · Feishu 文書の作成または更新",
   "14ca873a60ce7eee": "文書作成者 · 下書きのみ、アップロードなし",
+  "3989b6e0e0e2f126": "ワークフロー履歴",
   "e94eeaaf789dcb9a": "前回の実行",
-  "182b54eb790783bb": "単一モデルでチャット",
+  "7035017efd163a93": "プロジェクトのチャットを開く",
   "cad6fa8c403e96fc": "メッセージの振り分け",
   "c2b159549348f2eb": "主査の決定",
   "7f07691946a7f982": "軽微な変更 · 同じ実行担当",
@@ -21566,8 +21568,11 @@
   "c7319fe00776d6f0": "レビュアー A のみ",
   "5424e6080b7ea23a": "レビュアー B のみ",
   "fb5e5ebe2f328082": "実行手順",
+  "f0a475f4a64409ea": "ワークフローパネルの幅を変更",
+  "d589e2a19b300334": "実行に戻る",
   "74afd78eb658f6e1": "ステップを選ぶと個別のチャットが開きます。この画面は現在の進捗を表示し続けます。",
   "be0c161c8a8fa711": "現在のステップ",
+  "0c2920988ed14e67": "最終段階",
   "692f36c4986fb6e4": "Update requirements",
   "92c871b55fba50af": "この結果についてさらに質問…",
   "eac1b75b329d32e4": "進捗を聞く、またはタスクを変更…",
@@ -22027,6 +22032,7 @@
     },
     " でオンにしてください。"
   ],
+  "92525bd37c7ea409": "A と B が個別にレビュー中",
   "7196a691b6f6f9c1": [
     "プライマリ環境へのリクエストが ",
     ["operation"],

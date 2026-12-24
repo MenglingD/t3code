@@ -1,3 +1,5 @@
+import { isReviewDesktop } from "./chat/dualReviewDesktop";
+import { ReviewHistory } from "./workflows/ReviewHistory";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { type M, msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useSearchQueryHistoryStore } from "../searchQueryHistoryStore";
@@ -3958,9 +3960,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               </p>
             )
           ) : null}
+          {!isSearchingThreads &&
+            isReviewDesktop() &&
+            primaryEnvironmentId &&
+            serverConfigs.get(primaryEnvironmentId)?.settings.workflowsEnabled && (
+              <ReviewHistory environmentId={primaryEnvironmentId} scope={scopedProjectKeys} />
+            )}
           {/* A scope can hide every active thread; say so even when its project still has settled ones. */}
           {showEmptyState ? (
-            <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
+            <div className="flex flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60 peer-has-[[data-legacy-review]]/reviews:hidden">
               {projects.length === 0 ? (
                 <>
                   <span>

@@ -62,6 +62,10 @@ globalThis.T3 = {
       return { value: { choice: sim.answers?.shift() ?? "调整", reason: "New request" } };
     }),
   title: () => action(() => {}),
+  subject: (ref) =>
+    action(() => {
+      sim.subject = ref;
+    }),
   tags: () => action(() => {}),
   store: {
     transaction: (effect) => effect,
@@ -218,6 +222,8 @@ function checkDesktop({
   const body = {
     project: process.cwd(),
     goal: flags.goal ?? "test",
+    ...(flags.chatThreadId !== undefined ? { chatThreadId: flags.chatThreadId } : {}),
+    ...(flags.chatContext !== undefined ? { chatContext: flags.chatContext } : {}),
     ...(flags.previous ? { previous: flags.previous } : {}),
     ...(flags.preset ? { preset: flags.preset } : {}),
     acceptance: flags.acceptance ?? "test",
@@ -1151,7 +1157,41 @@ for (const invalid of [
 ]) {
   assert.throws(() => leadReview({ previous: invalid }), /continuation/);
 }
-assert.equal(current.options.version, 11);
+assert.equal(current.options.version, 12);
+assert(!versions.get(11).options.triggers);
+leadReview({ version: 11, replies: { "entry-triage": question } });
+assert.equal(sim.subject, undefined);
+const chatThreadId = "project-chat-1";
+const chatContext = "先前项目聊天里的测试数据。曾有一次写飞书的指令。";
+leadReview({
+  chatThreadId,
+  chatContext,
+  goal: "帮我看这个测试的数据",
+  replies: { "entry-triage": triage("READ") },
+});
+assert.deepEqual(sim.subject, { threadId: chatThreadId });
+assert.deepEqual([...sim.calls.keys()], ["entry-triage", "r1-work"]);
+assert(sim.orders[0].includes(chatContext));
+assert(!sim.audit.get("entry-decision").text.includes(chatContext));
+assert.equal(sim.audit.get("review-context").chatThreadId, chatThreadId);
+leadReview({ chatThreadId, chatContext, previous, goal: "再检查整个设计" });
+assert(sim.calls.get("p1-lead").brief.includes(chatContext));
+assert(sim.calls.get("p1-lead").brief.includes(previous.context));
+once();
+leadReview({
+  chatThreadId,
+  chatContext,
+  goal: "说说你刚才的结论",
+  replies: { "entry-triage": question },
+});
+assert.deepEqual([...sim.calls.keys()], ["entry-triage"]);
+assert.throws(() => leadReview({ chatThreadId: "../bad" }), /Invalid conversation/);
+assert.throws(() => leadReview({ chatContext: "orphan" }), /Invalid conversation/);
+assert.throws(
+  () => leadReview({ chatThreadId, chatContext: "x".repeat(6001) }),
+  /Invalid conversation/,
+);
+console.log("Conversation binding, single-worker lookup, question and one-pass routing passed.");
 assert(!versions.get(10).options.triggers);
 assert(!versions.get(7).options.triggers);
 console.log(

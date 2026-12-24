@@ -349,7 +349,9 @@ function WindowKeyDownListener({ onKeyDown }: { onKeyDown: (event: KeyboardEvent
 }
 
 export const ModelPickerContent = memo(function ModelPickerContent(props: {
-  workflowTab?: { active: boolean; change: (active: boolean) => void; list: ReactNode } | undefined;
+  workflowTab?:
+    | { selected: boolean; active: boolean; change: (active: boolean) => void; list: ReactNode }
+    | undefined;
   environmentId: EnvironmentId | null;
   /** Keeps the open provider tab's catalog fresh for this directory. */
   workspaceCwd?: string | null;
@@ -409,9 +411,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   });
   const activeModelSlug =
     activeModel?.slug ?? (props.model === ANTIGRAVITY_DEFAULT_MODEL ? "" : props.model);
-  const activeModelKey = activeModelSlug
-    ? modelPickerModelKey(props.activeInstanceId, activeModelSlug)
-    : null;
+  const activeModelKey =
+    !props.workflowTab?.selected && activeModelSlug
+      ? modelPickerModelKey(props.activeInstanceId, activeModelSlug)
+      : null;
   const selectedModelKeys = props.selectedModels?.map((selection) => {
     const entry = instanceEntries.find((entry) => entry.instanceId === selection.instanceId);
     const model = resolveModelPickerSelectedModel({

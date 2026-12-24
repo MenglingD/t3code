@@ -900,6 +900,18 @@ function UserTimelineRow({
     event.clipboardData.setData(COMPOSER_CONTEXT_CLIPBOARD_MIME, fragment);
   };
   const renderContextReference = (reference: ChatMarkdownContextReference) => {
+    if (
+      reference.kind === "workflow-result" &&
+      resolvedContext.recordsById.get(reference.contextId)?.kind === "workflow-result"
+    )
+      return (
+        <span
+          data-thread-find-ignore
+          className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs text-primary"
+        >
+          {reference.label}
+        </span>
+      );
     const record = asKnownContextRecord(resolvedContext.recordsById.get(reference.contextId));
     if (record?.kind === "file" && userAudio.some((file) => file.id === record.attachmentId))
       return null;
@@ -1374,6 +1386,13 @@ function UserTimelineRow({
         ) : null}
       </div>
       <UserMessageProjectedStatus row={row} />
+      {row.message.review?.waiting && (
+        <span role="status" className="mt-1 pe-1 text-xs text-muted-foreground">
+          {row.message.review.waiting === "queued"
+            ? gt`Update queued for the next step.`
+            : gt`No decision recorded`}
+        </span>
+      )}
       {note ? (
         <div className="flex w-full max-w-[80%] min-w-0 flex-wrap-reverse items-center justify-end gap-x-2 pe-1">
           {footerActions}

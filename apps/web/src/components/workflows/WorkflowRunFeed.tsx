@@ -250,6 +250,7 @@ export function WorkflowRunFeed({
   onOpenReference,
   onDecide,
   embedded = false,
+  inChat = false,
   context,
   referencesAfter,
 }: {
@@ -268,6 +269,7 @@ export function WorkflowRunFeed({
    * view also holds the decision, so the feed leaves its questions out.
    */
   readonly embedded?: boolean;
+  readonly inChat?: boolean;
   /** The host's own line above the title: its way back and actions, and what it adds. */
   readonly context?: ReactNode;
   /** Beside the run's linked items, the host's actions for them. */
@@ -576,38 +578,40 @@ export function WorkflowRunFeed({
               </Button>
             )}
           </div>
-          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-            <WorkflowChip name={run.workflow} />
-            <span>{run.workflow}</span>
-            <span aria-hidden>·</span>
-            <span>
-              <T>
-                started{" "}
-                <Var>
-                  <RelativeLabel value={run.startedAt} />
-                </Var>
-              </T>
-            </span>
-            {run.status === "paused" ? null : (
-              <>
-                <span aria-hidden>·</span>
-                <span>
-                  {ended
-                    ? gt`took ${{ duration: formatDuration(ranMs, m) }}`
-                    : gt`${{ duration: formatDuration(ranMs, m) }} so far`}
-                </span>
-              </>
-            )}
-            {run.retired ? (
-              <>
-                <span aria-hidden>·</span>
-                <span>
-                  <T>its version is no longer registered</T>
-                </span>
-              </>
-            ) : null}
-          </p>
-          {references.length === 0 && referencesAfter === undefined ? null : (
+          {!inChat && (
+            <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+              <WorkflowChip name={run.workflow} />
+              <span>{run.workflow}</span>
+              <span aria-hidden>·</span>
+              <span>
+                <T>
+                  started{" "}
+                  <Var>
+                    <RelativeLabel value={run.startedAt} />
+                  </Var>
+                </T>
+              </span>
+              {run.status === "paused" ? null : (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>
+                    {ended
+                      ? gt`took ${{ duration: formatDuration(ranMs, m) }}`
+                      : gt`${{ duration: formatDuration(ranMs, m) }} so far`}
+                  </span>
+                </>
+              )}
+              {run.retired ? (
+                <>
+                  <span aria-hidden>·</span>
+                  <span>
+                    <T>its version is no longer registered</T>
+                  </span>
+                </>
+              ) : null}
+            </p>
+          )}
+          {inChat || (references.length === 0 && referencesAfter === undefined) ? null : (
             <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
               {references.length === 0 ? null : (
                 <ul aria-label={gt`What the run touched`} className="flex flex-wrap gap-1.5">
@@ -674,6 +678,7 @@ export function WorkflowRunFeed({
           <ReviewWorkspace
             key={run.runId}
             onSelectRun={onSelect}
+            inChat={inChat}
             run={detail.data?.run ?? run}
             steps={steps ?? []}
             beats={beats}
@@ -687,7 +692,7 @@ export function WorkflowRunFeed({
               : pausedAt && pausedAt.kind !== "agent"
                 ? beatCard(pausedAt)
                 : null}
-            {ended && !directAnswer && (
+            {ended && !directAnswer && !inChat && (
               <FeedCard tone={run.status === "completed" ? "done" : "plain"}>
                 <CardHead
                   mark={null}

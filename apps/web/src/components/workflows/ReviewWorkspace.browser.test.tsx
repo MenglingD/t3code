@@ -5,6 +5,14 @@ import { page, userEvent } from "vite-plus/test/browser";
 import "~/index.css";
 import { render } from "../../../test/render";
 import { ReviewChat } from "./ReviewChange";
+import {
+  attachReviewResult,
+  chatReviewMessages,
+  conversationRunIds,
+  reviewTransfer,
+  reviewCanReceive,
+} from "./reviewConversation";
+import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import { reviewHistory } from "./reviewContext";
 import { ReviewWorkspaceView } from "./ReviewWorkspace";
 
@@ -215,4 +223,79 @@ it("continues a finished review without replaying the old assignment or losing a
   await vi.waitFor(() => expect(next).toHaveBeenCalledExactlyOnceWith("continuation"));
   expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
   expect(send.mock.calls[0]).toEqual([expect.any(String), text, true]);
+});
+
+it("keeps review details on the correct chat and transfers only the finished result once", () => {
+  const subject = {
+    kind: "thread",
+    key: "main",
+    title: "",
+    url: null,
+    address: { threadId: "main" },
+  };
+  const linked = { ...run, subject };
+  const result = { summary: "One verified outcome." };
+  const done = { ...linked, status: "completed" as const, endedAt: now, result };
+  expect(conversationRunIds("main", [run.runId], [linked])).toEqual([run.runId]);
+  expect(conversationRunIds("other", [], [linked])).toEqual([]);
+  const steps = [
+    open,
+    entry,
+    { ...step("p1-plan-A"), status: "completed" as const, result: "A-private" },
+    { ...step("p1-plan-B"), status: "completed" as const, result: "B-private" },
+    step("r1-work"),
+  ];
+  const detail = { run: linked, steps, references: [] };
+  expect(reviewCanReceive(detail)).toBe(true);
+  expect(chatReviewMessages(detail, "Worker").at(-1)?.review?.worker?.threadId).toBe("r1-work");
+  const queued = [{ runId: run.runId, requestId: "id2", text: "补充测试命令", at: now }];
+  const pending = chatReviewMessages(detail, "Worker", queued);
+  expect(pending.find((m) => m.text === queued[0]!.text)?.review?.waiting).toBe("queued");
+  const handled = step(
+    "r1-update-1-decision",
+    JSON.stringify({
+      text: queued[0]!.text,
+      requestId: "id2",
+      route: "WORKER",
+      revision: 1,
+      targets: ["r1-update-1-sync"],
+      reason: "补充",
+      answer: "",
+    }),
+  );
+  const received = chatReviewMessages(
+    { ...detail, steps: [...steps, handled] },
+    "Worker",
+    queued,
+  ).filter((m) => m.text === queued[0]!.text);
+  expect(received).toHaveLength(1);
+  expect(received[0]?.review?.waiting).toBeUndefined();
+  const finished = { ...detail, run: done };
+  expect(reviewCanReceive(finished)).toBe(false);
+  expect(chatReviewMessages(finished, "done").map((m) => m.text)).toEqual([
+    "修复重复派工，检查旧预设迁移。",
+    result.summary,
+  ]);
+  for (const transfer of [
+    reviewTransfer(detail, null, false),
+    reviewTransfer(finished, now, false),
+    reviewTransfer(finished, null, true),
+  ])
+    expect(transfer).toBeNull();
+  const info = reviewTransfer(finished, null, false);
+  const sent = attachReviewResult(
+    { text: "Explain that result", context: undefined },
+    info,
+    "Workflow result",
+  );
+  const wire = projectComposerContextForProvider({
+    text: sent.text,
+    records: sent.context?.records ?? [],
+  });
+  expect(wire).toContain(result.summary);
+  expect(wire).not.toContain("A-private");
+  expect(wire).not.toContain("B-private");
+  expect(
+    attachReviewResult({ text: "/compact", context: undefined }, info, "Workflow result").text,
+  ).toBe("/compact");
 });

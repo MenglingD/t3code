@@ -90,6 +90,8 @@ type ReviewInput = typeof payload.Type & {
   nativeGoal?: boolean;
   previous?: { runId: string; context: string };
   preset?: string;
+  chatThreadId?: string;
+  chatContext?: string;
   ui?: "auto" | "always" | "never";
   roles?: Roles;
 };
@@ -216,6 +218,7 @@ const executeReview = Effect.fn(function* (input: ReviewInput, run: { id: string
   const designLimit = completeCycles ? Math.max(6, limit * 2) : 6;
   yield* title((completeCycles ? "双审协作 · " : "双模型协作 · ") + compact(goal, 36));
   yield* tags(["dual-review", "project"]);
+  if (version >= 12 && input.chatThreadId) yield* T3.subject({ threadId: input.chatThreadId });
   let documentRoute: DocumentRoute | undefined;
   let revision = 1;
   const standard = conversational
@@ -404,10 +407,14 @@ const executeReview = Effect.fn(function* (input: ReviewInput, run: { id: string
   });
   const requirements = () =>
     conversational
-      ? briefs.request(currentRequirements(), input.previous?.context)
+      ? briefs.request(
+          currentRequirements(),
+          briefs.paragraphs(input.previous?.context, input.chatContext),
+        )
       : quote(currentRequirements());
   if (conversational) {
     yield* audit("review-context", {
+      ...(version >= 12 && input.chatThreadId ? { chatThreadId: input.chatThreadId } : {}),
       approvePlan: !!input.approvePlan,
       preset: input.preset ?? "dual-review",
       // A T3 step preview is capped at 8,000 characters including JSON escaping.
@@ -613,6 +620,7 @@ const executeReview = Effect.fn(function* (input: ReviewInput, run: { id: string
         conversational &&
         first &&
         !input.previous &&
+        !input.chatContext &&
         !feishu &&
         !guarded &&
         route === "ANSWER" &&
@@ -1762,6 +1770,17 @@ function desktopInput(
     throw new Error("Invalid review parameters.");
   }
   const { project, goal, acceptance, approvePlan, afterFirst, maxRounds, previous, preset } = data;
+  const { chatThreadId, chatContext } = data;
+  if (
+    (chatThreadId !== undefined &&
+      (typeof chatThreadId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(chatThreadId))) ||
+    (chatContext !== undefined &&
+      (!chatThreadId ||
+        typeof chatContext !== "string" ||
+        chatContext.length > 6000 ||
+        chatContext.includes("\0")))
+  )
+    throw new Error("Invalid conversation.");
   let prior: ReviewInput["previous"];
   if (previous !== undefined) {
     if (
@@ -1792,6 +1811,8 @@ function desktopInput(
       ui: data.ui,
       roles: parseRoles(data.roles, data.ui, singleReview),
       ...(prior ? { previous: prior } : {}),
+      ...(chatThreadId ? { chatThreadId } : {}),
+      ...(chatContext ? { chatContext } : {}),
       ...(preset !== undefined ? { preset } : {}),
     },
   };
@@ -1814,14 +1835,14 @@ const runDesktopReview =
     if ("type" in task) return queueChange(task);
     return T3.within("dual-review", { limit: 1 }, executeReview(task, run, version));
   };
-for (const version of [5, 6, 7, 10]) {
+for (const version of [5, 6, 7, 10, 11]) {
   workflow(
     "dual-review",
     { version, payload: desktopPayload, onEnd: (_, end) => closeChanges(end.id), asks },
     runDesktopReview(version),
   );
 }
-const currentVersion = 11;
+const currentVersion = 12;
 export default workflow(
   "dual-review",
   {

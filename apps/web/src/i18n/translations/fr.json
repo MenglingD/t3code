@@ -9538,6 +9538,7 @@
   "8656ced750c95ac4": "A workflow model is unavailable. Check Workflow roles.",
   "620a407beb426809": "Enter /goal followed by an objective. Manage existing goals in the worker thread.",
   "c99cbe5217790fab": "Choose a worker that supports /goal or remove the command.",
+  "2f5a7fc2b59e90be": "Chargement de l’exécution…",
   "7fd9ef443705bfd7": "Dual review accepts plain text only. Remove attachments, references and keys first.",
   "27462e1470f4846e": "Préparation de la saisie vocale",
   "3711f35d0ee40449": "Ajout du contexte joint à ce message en cours.",
@@ -9930,12 +9931,11 @@
   "c3c908dbd23cc9b6": "Workflow definitions",
   "8b9a9706b5709d87": "Responsable de la revue",
   "b1f5a54f045175e3": "Workflow roles",
-  "726308ccc5686f20": [
-    "Independent task in ",
+  "fa4e0970339f4761": [
+    "Poursuivre dans ",
     ["project"],
-    ". No chat history is included. The worker can edit files."
+    " avec les échanges récents. L’exécutant peut modifier les fichiers."
   ],
-  "17f1262c9f806a81": "Return to normal chat",
   "720662a69ffd8303": "Démarrage du flux…",
   "df162faef48f2f69": "Approve plan first",
   "2c283e575bd29741": "Médias",
@@ -11650,6 +11650,7 @@
   "b9d6cc05ed639b3c": "Ce brouillon ne renvoie plus à un projet disponible.",
   "6526628c1a28d2a6": "Le brouillon a changé pendant la préparation de ce message. Relisez-le et renvoyez-le.",
   "513b28420718a6d7": "Sélectionnez une branche de base avant d’envoyer en mode Nouveau worktree.",
+  "44c5d5bd0898dc3e": "Résultat du workflow",
   "6a9c2e98a1163321": "Relancez ou retirez les envois en échec avant d’envoyer.",
   "95954cda3130bded": "Envoyez votre réponse à l’approbation sans pièces jointes ni contexte ajouté.",
   "71ee8b6390cd3633": "Renvoyez quand ce sera prêt.",
@@ -22655,8 +22656,9 @@
   "92871b4cf7241578": "Aucune décision enregistrée",
   "eb9ba4217dc8890d": "Rédacteur · Création ou modification d’un document Feishu",
   "14ca873a60ce7eee": "Rédacteur · Brouillon uniquement, sans envoi",
+  "3989b6e0e0e2f126": "Historique des workflows",
   "e94eeaaf789dcb9a": "Exécution précédente",
-  "182b54eb790783bb": "Discussion avec un seul modèle",
+  "7035017efd163a93": "Ouvrir la discussion du projet",
   "cad6fa8c403e96fc": "Affectation du message",
   "c2b159549348f2eb": "Décision du responsable",
   "7f07691946a7f982": "Ajustement mineur · Même exécutant",
@@ -22666,8 +22668,11 @@
   "c7319fe00776d6f0": "Afficher seulement l’avis A",
   "5424e6080b7ea23a": "Afficher seulement l’avis B",
   "fb5e5ebe2f328082": "Étapes du flux",
+  "f0a475f4a64409ea": "Redimensionner le panneau du workflow",
+  "d589e2a19b300334": "Retour à l’exécution",
   "74afd78eb658f6e1": "Sélectionnez une étape pour ouvrir sa discussion. La vue suit toujours l’exécution.",
   "be0c161c8a8fa711": "Étape actuelle",
+  "0c2920988ed14e67": "Dernière étape",
   "692f36c4986fb6e4": "Update requirements",
   "92c871b55fba50af": "Poser une question sur ce résultat…",
   "eac1b75b329d32e4": "Demander l’avancement ou modifier la tâche…",
@@ -23149,6 +23154,7 @@
     },
     "."
   ],
+  "92525bd37c7ea409": "A et B examinent la demande séparément",
   "7196a691b6f6f9c1": [
     "La requête vers l’environnement principal a échoué pendant ",
     ["operation"],

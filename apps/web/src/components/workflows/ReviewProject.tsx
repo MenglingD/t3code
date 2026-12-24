@@ -1,4 +1,8 @@
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  scopedThreadKey,
+  scopeProjectRef,
+  scopeThreadRef,
+} from "@t3tools/client-runtime/environment";
 import {
   detectPastedSecrets,
   pastedSecretReferenceFiles,
@@ -12,18 +16,30 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { FolderOpenIcon, MessagesSquareIcon, HistoryIcon } from "lucide-react";
-import { useComposerDraftStore, composerTargetKey } from "../../composerDraftStore";
-import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
+import { useState } from "react";
+import { workflowReferenceThreadId } from "@t3tools/client-runtime/workflows";
+import { useOrchestrationCommand } from "../../state/use-orchestration-command";
+import { threadEnvironment } from "../../state/threads";
+import { newThreadId } from "../../lib/utils";
+import { linkReview, showReviewPanel } from "./reviewConversation";
+import { toastManager } from "../ui/toast";
+
 import { useFileContextMenu } from "../../fileContextMenu";
-import { readThreadShell, useProject, useQuietThreadShell } from "../../state/entities";
+import {
+  readThreadShell,
+  useProject,
+  useQuietThreadShell,
+  waitForThreadShell,
+} from "../../state/entities";
 import { buildThreadRouteParams } from "../../threadRoutes";
-import { launchReview, setReviewDraft, useReviewDrafts } from "../chat/dualReviewDesktop";
+import { launchReview, setReviewDraft, newReviewDraft } from "../chat/dualReviewDesktop";
 import { defaultPresetId, useReviewProfiles } from "../chat/dualReviewRoles";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useReviewSender, type ReviewSender } from "./ReviewChange";
 import {
   readReviewOrigin,
+  useReviewOrigin,
   rememberReviewOrigin,
   reviewContext,
   reviewHistory,
@@ -40,7 +56,13 @@ export function useReviewProject(
   const shell = useQuietThreadShell(
     lead?.threadId ? scopeThreadRef(environmentId, ThreadId.make(lead.threadId)) : null,
   );
-  const origin = readReviewOrigin(run.runId, environmentId);
+  const origin = useReviewOrigin(run.runId, environmentId);
+  const bound = run.subject ? workflowReferenceThreadId(run.subject) : null;
+  const parent = bound
+    ? ThreadId.make(bound)
+    : origin && "threadId" in origin.source
+      ? origin.source.threadId
+      : null;
   const projectId = shell?.projectId ?? origin?.projectId;
   const project = useProject(projectId ? scopeProjectRef(environmentId, projectId) : null);
   const context = reviewContext(steps);
@@ -70,22 +92,94 @@ export function useReviewProject(
       prompt,
       preset.profile,
       { runId: run.runId, context: history },
+      parent ? { chatThreadId: parent } : undefined,
     );
     if (typeof started !== "string") return started?.rejected ?? "unknown";
     if (origin) rememberReviewOrigin(started, origin);
+    if (parent) linkReview(scopeThreadRef(environmentId, parent), started);
     return { started };
   };
   const ended = run.endedAt !== null;
   const send = useReviewSender(environmentId, run.runId, ended ? follow : undefined);
   return {
     project: validProject,
-    origin,
+    run,
+    parent,
+    lead: shell,
+    preset: context?.preset ?? defaultPresetId,
     send,
     previous: context?.previous?.runId,
     canContinue: ended && run.status !== "skipped" && !!validProject && !!preset && !!send,
     approvePlan: context?.approvePlan ?? run.version === 10,
     missingPreset: !preset && !!send,
   };
+}
+
+export function useOpenReviewChat(info: ReturnType<typeof useReviewProject>) {
+  const gt = useGT();
+  const navigate = useNavigate();
+  const create = useOrchestrationCommand(threadEnvironment.create, { reportFailure: false });
+  const [opening, setOpening] = useState(false);
+  const open = async () => {
+    const { project, run, lead, preset } = info;
+    if (!project || opening) return;
+    const { environmentId, id: projectId, workspaceRoot } = project;
+    const remembered = readReviewOrigin(run.runId, environmentId);
+    const known =
+      info.parent ??
+      (remembered && "threadId" in remembered.source ? remembered.source.threadId : null);
+    const ref = scopeThreadRef(environmentId, known ?? newThreadId());
+    const error = () => {
+      setOpening(false);
+      toastManager.add({
+        type: "error",
+        title: gt`The task cannot be sent yet. Check the project, connection and task text.`,
+      });
+    };
+    setOpening(true);
+    if (!known) {
+      if (!lead || !info.send) return error();
+      const result = await create({
+        environmentId,
+        input: {
+          projectId,
+          threadId: ref.threadId,
+          title: run.title.replace(/^双审协作 · /, "") || run.title,
+          modelSelection: project.defaultModelSelection ?? lead.modelSelection,
+          runtimeMode: lead.runtimeMode,
+          interactionMode: "default",
+          branch: lead.branch,
+          worktreePath: null,
+        },
+      });
+      if (result._tag !== "Success") return error();
+      rememberReviewOrigin(run.runId, {
+        environmentId,
+        projectId,
+        source: { threadId: ref.threadId },
+      });
+      linkReview(ref, run.runId);
+      setReviewDraft(scopedThreadKey(ref), {
+        ...newReviewDraft(workspaceRoot, preset),
+        approvePlan: info.approvePlan,
+      });
+    }
+    await waitForThreadShell(ref);
+    const shell = readThreadShell(ref);
+    if (
+      !shell ||
+      shell.projectId !== projectId ||
+      shell.archivedAt ||
+      shell.deletedAt ||
+      shell.workflowRun
+    )
+      return error();
+    linkReview(ref, run.runId);
+    showReviewPanel(ref, run.runId);
+    setOpening(false);
+    await navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
+  };
+  return { opening, open };
 }
 
 export function ReviewProject({
@@ -96,12 +190,11 @@ export function ReviewProject({
   onSelectRun: (id: string) => void;
 }) {
   const gt = useGT();
-  const open = useNewThreadHandler();
-  const navigate = useNavigate();
-  const { project, origin, previous } = info;
+  const { opening, open } = useOpenReviewChat(info);
+  const { project, previous } = info;
   const files = useFileContextMenu(project?.environmentId ?? null);
   if (!project) return null;
-  const { environmentId, id, workspaceRoot } = project;
+  const { environmentId, workspaceRoot } = project;
   const showFolder = () =>
     void files.activate("open", {
       environmentId,
@@ -109,41 +202,6 @@ export function ReviewProject({
       filePath: workspaceRoot,
       isDirectory: true,
     });
-  const ordinary = async () => {
-    const source = origin?.source;
-    const drafts = useReviewDrafts.getState();
-    if (source && "threadId" in source) {
-      const ref = scopeThreadRef(environmentId, source.threadId);
-      const thread = readThreadShell(ref);
-      if (
-        thread?.projectId === id &&
-        !thread.workflowRun &&
-        !thread.archivedAt &&
-        !drafts.has(composerTargetKey(ref))
-      ) {
-        await navigate({ to: "/$environmentId/$threadId", params: buildThreadRouteParams(ref) });
-        return;
-      }
-    }
-    if (source && "draftId" in source) {
-      const draft = useComposerDraftStore.getState().getDraftSession(source.draftId);
-      if (
-        draft?.environmentId === environmentId &&
-        draft.projectId === id &&
-        !draft.promotedTo &&
-        !drafts.has(composerTargetKey(source.draftId))
-      ) {
-        await navigate({ to: "/draft/$draftId", params: { draftId: source.draftId } });
-        return;
-      }
-    }
-    const result = await open(scopeProjectRef(environmentId, id), {
-      envMode: "local",
-      worktreePath: null,
-    });
-    if (result && !useReviewDrafts.getState().get(result.draftId)?.busy)
-      setReviewDraft(result.draftId, null);
-  };
   const path = workspaceRoot.replace(/^\/(?:Users|home)\/[^/]+(?=\/)/, "~");
   return (
     <div className="mt-2 flex flex-wrap items-center gap-2 border-b border-border/70 pb-2 text-xs">
@@ -170,10 +228,12 @@ export function ReviewProject({
           {gt`Previous run`}
         </Button>
       )}
-      <Button size="xs" variant="outline" onClick={() => void ordinary()}>
-        <MessagesSquareIcon />
-        {gt`Single model chat`}
-      </Button>
+      {(info.parent || info.send) && (
+        <Button size="xs" variant="outline" disabled={opening} onClick={() => void open()}>
+          <MessagesSquareIcon />
+          {gt`Open project chat`}
+        </Button>
+      )}
     </div>
   );
 }

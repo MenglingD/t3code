@@ -9562,6 +9562,7 @@
   "8656ced750c95ac4": "A workflow model is unavailable. Check Workflow roles.",
   "620a407beb426809": "Enter /goal followed by an objective. Manage existing goals in the worker thread.",
   "c99cbe5217790fab": "Choose a worker that supports /goal or remove the command.",
+  "2f5a7fc2b59e90be": "Lauf wird geladen…",
   "7fd9ef443705bfd7": "Dual review accepts plain text only. Remove attachments, references and keys first.",
   "27462e1470f4846e": "Spracheingabe wird vorbereitet",
   "3711f35d0ee40449": "Angehängter Kontext wird noch in diese Nachricht übernommen.",
@@ -9951,12 +9952,11 @@
   "c3c908dbd23cc9b6": "Workflow definitions",
   "8b9a9706b5709d87": "Prüfleitung",
   "b1f5a54f045175e3": "Workflow roles",
-  "726308ccc5686f20": [
-    "Independent task in ",
+  "fa4e0970339f4761": [
+    "In ",
     ["project"],
-    ". No chat history is included. The worker can edit files."
+    " mit den letzten Nachrichten fortfahren. Die ausführende Rolle kann Dateien bearbeiten."
   ],
-  "17f1262c9f806a81": "Return to normal chat",
   "720662a69ffd8303": "Workflow wird gestartet…",
   "df162faef48f2f69": "Approve plan first",
   "2c283e575bd29741": "Medien",
@@ -11699,6 +11699,7 @@
   "b9d6cc05ed639b3c": "Dieser Entwurf verweist nicht mehr auf ein verfügbares Projekt.",
   "6526628c1a28d2a6": "Der Entwurf hat sich während der Vorbereitung dieser Nachricht geändert. Prüfe ihn und sende erneut.",
   "513b28420718a6d7": "Wähle einen Basis-Branch, bevor du im Modus „Neuer Worktree“ sendest.",
+  "44c5d5bd0898dc3e": "Workflow-Ergebnis",
   "6a9c2e98a1163321": "Wiederhole oder entferne fehlgeschlagene Uploads vor dem Senden.",
   "95954cda3130bded": "Sende Feedback zur Genehmigung ohne Anhänge oder zusätzlichen Kontext.",
   "71ee8b6390cd3633": "Sende erneut, wenn es bereit ist.",
@@ -22620,8 +22621,9 @@
   "92871b4cf7241578": "Keine Entscheidung erfasst",
   "eb9ba4217dc8890d": "Dokumentautor · Feishu-Dokument erstellen oder aktualisieren",
   "14ca873a60ce7eee": "Dokumentautor · Nur Entwurf, kein Upload",
+  "3989b6e0e0e2f126": "Workflow-Verlauf",
   "e94eeaaf789dcb9a": "Voriger Lauf",
-  "182b54eb790783bb": "Einzelmodell-Chat",
+  "7035017efd163a93": "Projektchat öffnen",
   "cad6fa8c403e96fc": "Anfragen zuweisen",
   "c2b159549348f2eb": "Entscheidung der Prüfleitung",
   "7f07691946a7f982": "Kleine Änderung · Gleiche Ausführungsrolle",
@@ -22631,8 +22633,11 @@
   "c7319fe00776d6f0": "Nur Prüfung A",
   "5424e6080b7ea23a": "Nur Prüfung B",
   "fb5e5ebe2f328082": "Ablauf",
+  "f0a475f4a64409ea": "Breite des Workflow-Bereichs ändern",
+  "d589e2a19b300334": "Zurück zum Lauf",
   "74afd78eb658f6e1": "Ein Schritt öffnet seinen eigenen Chat. Diese Ansicht folgt weiter dem aktuellen Schritt.",
   "be0c161c8a8fa711": "Aktueller Schritt",
+  "0c2920988ed14e67": "Letzte Phase",
   "692f36c4986fb6e4": "Update requirements",
   "92c871b55fba50af": "Zu diesem Ergebnis nachfragen…",
   "eac1b75b329d32e4": "Nach Fortschritt fragen oder Aufgabe ändern…",
@@ -23110,6 +23115,7 @@
     },
     "."
   ],
+  "92525bd37c7ea409": "A und B prüfen unabhängig voneinander",
   "7196a691b6f6f9c1": [
     "Anfrage an die primäre Umgebung während ",
     ["operation"],

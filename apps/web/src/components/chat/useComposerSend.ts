@@ -1,3 +1,5 @@
+import { attachReviewResult, reviewTransfer } from "../workflows/reviewConversation";
+import type { WorkflowRunDetail } from "@t3tools/contracts";
 import * as Equal from "effect/Equal";
 import { type M, useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -237,6 +239,7 @@ type UsageLimitsPanel = ReturnType<typeof useUsageLimitsPanel>;
 type TimelineFollow = ReturnType<typeof useTimelineFollow>;
 
 interface ComposerSendInput {
+  readonly review?: WorkflowRunDetail | null;
   readonly workspaceMissing?: boolean;
   readonly environmentId: EnvironmentId;
   readonly routeThreadKey: string;
@@ -1199,6 +1202,11 @@ export function useComposerSend(input: ComposerSendInput) {
     // Records bind attachments by the id each side knows: the local id for the optimistic
     // row, the upload id (or local id on the data-URL path) on the wire; the server
     // rebinds them to the persisted id.
+    const prior = reviewTransfer(
+      input.review ?? null,
+      activeThread.latestUserMessageAt,
+      freshArm !== undefined,
+    );
     const buildOutgoingMessageContext = (attachmentIds: ReadonlyArray<string>) =>
       buildMessageContext({
         terminalContexts: composerTerminalContextsSnapshot,
@@ -1212,18 +1220,25 @@ export function useComposerSend(input: ComposerSendInput) {
           attachmentId: attachmentIds[index] ?? attachment.id,
         })),
       });
-    const outgoingMessageContext = buildOutgoingMessageContext(
-      composerAttachmentsSnapshot.map((attachment) => attachment.id),
-    );
+    const withReview = (text: string, ids: ReadonlyArray<string>) =>
+      attachReviewResult(
+        { text, context: buildOutgoingMessageContext(ids) },
+        prior,
+        m(msg("Workflow result")),
+      );
     const messageIdForSend = newMessageId();
     const messageCreatedAt = new Date().toISOString();
-    const outgoingMessageText = formatOutgoingPrompt({
+    const formattedText = formatOutgoingPrompt({
       provider: ctxSelectedProvider,
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
       text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
     });
+    const { text: outgoingMessageText, context: outgoingMessageContext } = withReview(
+      formattedText,
+      composerAttachmentsSnapshot.map((attachment) => attachment.id),
+    );
     if (
       isCurrentRouteThread() &&
       composerRef.current?.validateProviderInput(outgoingMessageText) === false
@@ -1727,12 +1742,12 @@ export function useComposerSend(input: ComposerSendInput) {
             messageId: messageIdForSend,
             role: "user",
             attachments: turnAttachmentsResult.value,
-            ...withMessageContext({
-              text: outgoingMessageText,
-              context: buildOutgoingMessageContext(
+            ...withMessageContext(
+              withReview(
+                formattedText,
                 boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),
               ),
-            }),
+            ),
           },
           modelSelection: ctxSelectedModelSelection,
           titleSeed: title,

@@ -73,6 +73,13 @@ export function isVideoAttachment(attachment: ChatFileAttachment): boolean {
 }
 
 export interface ChatMessage {
+  /** Display-only entries derived from a linked workflow, never provider messages. */
+  readonly review?: {
+    readonly runId: string;
+    readonly progress: boolean;
+    readonly waiting?: "queued" | "closed";
+    readonly worker?: { threadId: string; startedAt: string };
+  };
   readonly context?: import("@t3tools/contracts").OrchestrationMessageContext | undefined;
   readonly id: MessageId;
   readonly role: "user" | "assistant" | "system";

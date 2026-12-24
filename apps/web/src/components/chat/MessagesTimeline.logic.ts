@@ -1032,6 +1032,7 @@ function liveSubagentCardEntryIds(entries: ReadonlyArray<TimelineEntry>): Readon
 }
 
 function timelineEntryFoldRunId(entry: TimelineEntry, runlessKey: RunId | null): RunId | null {
+  if (entry.kind === "message" && entry.message.review) return null;
   if (entry.kind === "work" && entry.entry.itemType === "system_notice") return null;
   if (entry.kind === "message" && entry.message.role === "assistant") {
     return entry.message.runId ?? runlessKey;
@@ -1883,6 +1884,7 @@ function timelineRowEntries(
       const { message } = entry;
       return (
         message.role !== "assistant" ||
+        !!message.review ||
         message.id === input.revealedMessageId ||
         steerAnswerIds.has(message.id) ||
         retainedReplyIds.has(entry.id) ||

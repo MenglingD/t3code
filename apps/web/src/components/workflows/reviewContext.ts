@@ -7,7 +7,11 @@ import {
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { DraftId } from "../../composerDraftStore";
-import { getLocalStorageItem, setLocalStorageItem } from "../../hooks/useLocalStorage";
+import {
+  getLocalStorageItem,
+  writeLocalStorageValue,
+  useLocalStorage,
+} from "../../hooks/useLocalStorage";
 import { reviewDecisions } from "./reviewProgress";
 
 const Origin = Schema.Struct({
@@ -21,15 +25,18 @@ const Origin = Schema.Struct({
 export type ReviewOrigin = typeof Origin.Type;
 const sourceKey = (runId: string) => "t3code:dual-review:origin:" + runId;
 
+const StoredOrigin = Schema.NullOr(Origin);
 // Only route ids stay on the desktop. Never put drafts, paths or credentials in browser storage.
 export function rememberReviewOrigin(runId: string, origin: ReviewOrigin) {
-  try {
-    setLocalStorageItem(sourceKey(runId), origin, Origin);
-  } catch {
-    /* The run can still resolve its project from the lead thread. */
-  }
+  writeLocalStorageValue(sourceKey(runId), origin, null, StoredOrigin, {
+    keepRejected: true,
+  });
 }
 
+export function useReviewOrigin(runId: string, environmentId: EnvironmentId) {
+  const [origin] = useLocalStorage(sourceKey(runId), null, StoredOrigin);
+  return origin?.environmentId === environmentId ? origin : null;
+}
 export function readReviewOrigin(runId: string, environmentId: EnvironmentId) {
   try {
     const origin = getLocalStorageItem(sourceKey(runId), Origin);

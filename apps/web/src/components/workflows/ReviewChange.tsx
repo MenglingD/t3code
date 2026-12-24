@@ -52,7 +52,12 @@ async function readReceipt(environmentId: EnvironmentId, id: string) {
   return "unknown";
 }
 
-async function sendUpdate(environmentId: EnvironmentId, runId: string, key: string, value: string) {
+export async function sendUpdate(
+  environmentId: EnvironmentId,
+  runId: string,
+  key: string,
+  value: string,
+) {
   const id = await submitReviewChange(runId, key, value);
   return typeof id === "string" ? readReceipt(environmentId, id) : (id?.rejected ?? "unknown");
 }
@@ -294,7 +299,13 @@ export function ReviewChat({
   );
 }
 
-function DecisionLine({ item }: { item: ReviewDecision }) {
+export function DecisionLine({
+  item,
+  compact = false,
+}: {
+  item: ReviewDecision;
+  compact?: boolean;
+}) {
   const gt = useGT();
   const pending = ["partial", "pending", "sent"].includes(item.state);
   const delivered = item.state === "replied" || item.state === "answered";
@@ -323,9 +334,11 @@ function DecisionLine({ item }: { item: ReviewDecision }) {
       data-route={item.route}
       data-receipt={item.state}
     >
-      <p className="max-h-24 overflow-y-auto text-sm break-words whitespace-pre-wrap">
-        {item.text}
-      </p>
+      {!compact && (
+        <p className="max-h-24 overflow-y-auto text-sm break-words whitespace-pre-wrap">
+          {item.text}
+        </p>
+      )}
       <details className="group/reason">
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-1.5 rounded-md py-1 font-medium hover:bg-muted/60">
           <span className="text-muted-foreground">{gt`You`}</span>
@@ -370,7 +383,7 @@ function DecisionLine({ item }: { item: ReviewDecision }) {
         </summary>
         <p className="pt-1 leading-relaxed break-words text-muted-foreground">{item.reason}</p>
       </details>
-      {item.answer && (
+      {!compact && item.answer && (
         <p className="max-h-48 overflow-y-auto rounded-lg bg-muted/40 px-3 py-2 text-sm leading-relaxed break-words whitespace-pre-wrap">
           {item.answer}
         </p>

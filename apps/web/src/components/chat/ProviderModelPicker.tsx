@@ -333,6 +333,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         workflows
           ? {
               active: showWorkflows,
+              selected: !!workflows.selected,
               change: (active) => {
                 setShowWorkflows(active);
                 if (active) setPreviewId(workflows.selected ?? null);

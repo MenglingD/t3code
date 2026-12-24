@@ -1,8 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { WorkflowBeat } from "@t3tools/client-runtime/workflows";
 import { EnvironmentId, ThreadId, type WorkflowRun, type WorkflowStep } from "@t3tools/contracts";
-import * as DateTime from "effect/DateTime";
-import * as Option from "effect/Option";
+import { ReviewLiveReply } from "./ReviewLiveReply";
 import { useGT } from "gt-react";
 import {
   ArrowUpRightIcon,
@@ -21,7 +20,6 @@ import { useState, type ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
 import { observeResize } from "../../lib/observeResize";
-import { useEnvironmentThread } from "../../state/threads";
 import { ReviewProject, useReviewProject } from "./ReviewProject";
 import { ReviewChat, type ReviewSender } from "./ReviewChange";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -163,22 +161,11 @@ export function CurrentReviewReply({
     beat.thread && beat.thread.environmentId === null && beat.status === "running"
       ? scopeThreadRef(environmentId, ThreadId.make(beat.thread.threadId))
       : null;
-  const state = useEnvironmentThread(ref?.environmentId ?? null, ref?.threadId ?? null);
-  const latest = Option.getOrNull(state.data)?.messages.findLast(
-    (message) =>
-      message.role === "assistant" &&
-      DateTime.toEpochMillis(message.createdAt) >= beat.startMs &&
-      message.text.trim().length > 0,
-  );
-  if (!ref || !latest) return null;
-  return (
-    <p className="mt-1 max-h-40 overflow-y-auto text-sm break-words whitespace-pre-wrap" dir="auto">
-      {latest.text.slice(-1500)}
-    </p>
-  );
+  return ref ? <ReviewLiveReply thread={ref} since={beat.startMs} /> : null;
 }
 
 type ReviewProps = {
+  inChat?: boolean;
   run: WorkflowRun;
   steps: readonly WorkflowStep[];
   beats: readonly WorkflowBeat[];
@@ -189,6 +176,13 @@ type ReviewProps = {
   children: ReactNode;
 };
 export function ReviewWorkspace(props: ReviewProps & { onSelectRun: (id: string) => void }) {
+  return props.inChat ? (
+    <ReviewWorkspaceView {...props} send={null} />
+  ) : (
+    <ReviewDetail {...props} />
+  );
+}
+function ReviewDetail(props: ReviewProps & { onSelectRun: (id: string) => void }) {
   const info = useReviewProject(props.environmentId, props.run, props.steps);
   const gt = useGT();
   return (
@@ -207,6 +201,7 @@ export function ReviewWorkspace(props: ReviewProps & { onSelectRun: (id: string)
   );
 }
 export function ReviewWorkspaceView({
+  inChat = false,
   run,
   steps,
   beats,
@@ -285,11 +280,18 @@ export function ReviewWorkspaceView({
         aria-label={gt`Workflow steps`}
         aria-description={gt`Select a step to open its own chat. This view keeps following the run.`}
       >
-        <h3 className="flex items-center gap-2 px-2.5 pt-1 pb-2.5 text-sm font-semibold @2xl/feed:pt-2">
-          <WorkflowIcon aria-hidden className="size-4 text-muted-foreground" />
-          {gt`Workflow steps`}
-        </h3>
-        <div className="flex items-start gap-1.5 overflow-x-auto @2xl/feed:max-h-[55vh] @2xl/feed:flex-col @2xl/feed:items-stretch @2xl/feed:overflow-y-auto">
+        {!inChat && (
+          <h3 className="flex items-center gap-2 px-2.5 pt-1 pb-2.5 text-sm font-semibold @2xl/feed:pt-2">
+            <WorkflowIcon aria-hidden className="size-4 text-muted-foreground" />
+            {gt`Workflow steps`}
+          </h3>
+        )}
+        <div
+          className={cn(
+            "flex items-start gap-1.5 @2xl/feed:max-h-[55vh] @2xl/feed:flex-col @2xl/feed:items-stretch @2xl/feed:overflow-y-auto",
+            inChat ? "max-h-32 flex-wrap overflow-y-auto @2xl/feed:flex-nowrap" : "overflow-x-auto",
+          )}
+        >
           {timeline.map((beat, index) => (
             <div key={beat.name} className="min-w-0 shrink-0">
               {/^p\d+-plan-[AB]$/.test(beat.name) &&
@@ -309,11 +311,11 @@ export function ReviewWorkspaceView({
         </div>
       </nav>
       <div ref={measureStage} className="flex min-w-0 flex-1 flex-col gap-4">
-        {!ended && current.length > 0 && (
+        {(!ended || inChat) && current.length > 0 && (
           <section className="space-y-3" aria-label={gt`Current stage`}>
             <div className="flex items-center gap-2 text-sm font-semibold">
               <ActivityIcon aria-hidden className="size-4 text-success-foreground" />
-              {gt`Current stage`}
+              {ended ? gt`Last stage` : gt`Current stage`}
               {dual && (
                 <div className="ms-auto flex items-center gap-0.5 rounded-lg bg-muted/70 p-0.5">
                   {switches.map(([key, title, icon]) => (
@@ -365,18 +367,20 @@ export function ReviewWorkspaceView({
           </section>
         )}
         {children}
-        <ReviewChat
-          key={run.runId}
-          run={run}
-          send={send}
-          asking={asking}
-          ready={ready}
-          canContinue={canContinue}
-          approvePlan={approvePlan}
-          {...(onSelectRun ? { onSelectRun } : {})}
-          decisions={decisions}
-          deciding={deciding}
-        />
+        {!inChat && (
+          <ReviewChat
+            key={run.runId}
+            run={run}
+            send={send}
+            asking={asking}
+            ready={ready}
+            canContinue={canContinue}
+            approvePlan={approvePlan}
+            {...(onSelectRun ? { onSelectRun } : {})}
+            decisions={decisions}
+            deciding={deciding}
+          />
+        )}
       </div>
     </div>
   );

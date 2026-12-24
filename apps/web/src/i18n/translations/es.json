@@ -9476,6 +9476,7 @@
   "8656ced750c95ac4": "A workflow model is unavailable. Check Workflow roles.",
   "620a407beb426809": "Enter /goal followed by an objective. Manage existing goals in the worker thread.",
   "c99cbe5217790fab": "Choose a worker that supports /goal or remove the command.",
+  "2f5a7fc2b59e90be": "Cargando ejecución…",
   "7fd9ef443705bfd7": "Dual review accepts plain text only. Remove attachments, references and keys first.",
   "27462e1470f4846e": "Preparando la entrada de voz",
   "3711f35d0ee40449": "Aún se está incorporando el contexto adjunto a este mensaje.",
@@ -9860,12 +9861,11 @@
   "c3c908dbd23cc9b6": "Workflow definitions",
   "8b9a9706b5709d87": "Revisor principal",
   "b1f5a54f045175e3": "Workflow roles",
-  "726308ccc5686f20": [
-    "Independent task in ",
+  "fa4e0970339f4761": [
+    "Continuar en ",
     ["project"],
-    ". No chat history is included. The worker can edit files."
+    " con las conversaciones recientes. El ejecutor puede editar archivos."
   ],
-  "17f1262c9f806a81": "Return to normal chat",
   "720662a69ffd8303": "Iniciando flujo…",
   "df162faef48f2f69": "Approve plan first",
   "2c283e575bd29741": "Multimedia",
@@ -11574,6 +11574,7 @@
   "b9d6cc05ed639b3c": "Este borrador ya no apunta a un proyecto disponible.",
   "6526628c1a28d2a6": "El borrador cambió mientras se preparaba este mensaje. Revísalo y vuelve a enviarlo.",
   "513b28420718a6d7": "Selecciona una rama base antes de enviar en el modo Nuevo worktree.",
+  "44c5d5bd0898dc3e": "Resultado del flujo",
   "6a9c2e98a1163321": "Reintenta o quita las subidas fallidas antes de enviar.",
   "95954cda3130bded": "Envía los comentarios de aprobación sin adjuntos ni contexto añadido.",
   "71ee8b6390cd3633": "Vuelve a enviar cuando esté listo.",
@@ -22539,8 +22540,9 @@
   "92871b4cf7241578": "Sin decisión registrada",
   "eb9ba4217dc8890d": "Redactor · Crear o actualizar un documento de Feishu",
   "14ca873a60ce7eee": "Redactor · Solo borrador, sin subirlo",
+  "3989b6e0e0e2f126": "Historial de flujos",
   "e94eeaaf789dcb9a": "Ejecución anterior",
-  "182b54eb790783bb": "Chat con un modelo",
+  "7035017efd163a93": "Abrir el chat del proyecto",
   "cad6fa8c403e96fc": "Asignación de mensajes",
   "c2b159549348f2eb": "Decisión principal",
   "7f07691946a7f982": "Ajuste menor · Mismo ejecutor",
@@ -22550,8 +22552,11 @@
   "c7319fe00776d6f0": "Ver solo al revisor A",
   "5424e6080b7ea23a": "Ver solo al revisor B",
   "fb5e5ebe2f328082": "Pasos del flujo",
+  "f0a475f4a64409ea": "Ajustar el ancho del panel del flujo",
+  "d589e2a19b300334": "Volver a la ejecución",
   "74afd78eb658f6e1": "Abre el chat de un paso. Esta vista seguirá mostrando el progreso actual.",
   "be0c161c8a8fa711": "Etapa actual",
+  "0c2920988ed14e67": "Última fase",
   "692f36c4986fb6e4": "Update requirements",
   "92c871b55fba50af": "Pregunta sobre este resultado…",
   "eac1b75b329d32e4": "Consulta el progreso o cambia la tarea…",
@@ -23031,6 +23036,7 @@
     },
     "."
   ],
+  "92525bd37c7ea409": "A y B están evaluando por separado",
   "7196a691b6f6f9c1": [
     "Falló una solicitud al entorno principal durante ",
     ["operation"],
